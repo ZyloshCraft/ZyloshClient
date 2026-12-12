@@ -53,6 +53,7 @@ import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.client.resources.DefaultResourcePack;
 import net.minecraft.client.settings.GameSettings;
 import net.minecraft.client.settings.KeyBinding;
+import net.minecraft.client.shader.Framebuffer;
 import net.minecraft.client.stream.IStream;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.MovingObjectPosition;
@@ -100,6 +101,9 @@ public abstract class MixinMinecraft implements IMixinMinecraft {
     
     @Shadow
     private boolean fullscreen;
+
+    @Shadow
+    private Framebuffer framebufferMc;
     
     @Shadow
     @Final
@@ -265,8 +269,12 @@ public abstract class MixinMinecraft implements IMixinMinecraft {
 		Display.setTitle("ZyloshClient 1.8.9");
 	}
 	
-    @Inject(method = "updateFramebufferSize", at = @At("HEAD"))
+    @Inject(method = "updateFramebufferSize", at = @At("HEAD"), cancellable = true)
     private void onUpdateFramebufferSize(CallbackInfo ci) {
+    	if (this.framebufferMc == null || this.entityRenderer == null) {
+    		ci.cancel();
+    		return;
+    	}
     	if(Glide.getInstance().getEventManager() != null) {
         	new EventUpdateFramebufferSize().call();
     	}

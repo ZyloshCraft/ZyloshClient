@@ -24,10 +24,15 @@ public class MixinGameSettings {
     @Shadow
     public boolean enableVsync;
 
-    @Inject(method = "<init>(Lnet/minecraft/client/Minecraft;Ljava/io/File;)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/settings/GameSettings;loadOptions()V"))
+    @Shadow
+    private File optionsFile;
+
+    @Inject(method = "<init>(Lnet/minecraft/client/Minecraft;Ljava/io/File;)V", at = @At("RETURN"))
     private void setDefaultFrameSettings(Minecraft mcIn, File optionsFile, CallbackInfo ci) {
-        this.enableVsync = false;
-        this.limitFramerate = 260;
+        if (this.optionsFile == null || !this.optionsFile.exists()) {
+            this.enableVsync = false;
+            this.limitFramerate = 260;
+        }
     }
 
     @Inject(method = "<init>()V", at = @At("RETURN"))
