@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain } = require("electron");
+const { app, BrowserWindow, ipcMain, shell, safeStorage } = require("electron");
 const path = require("path");
 const fs = require("fs");
 const https = require("https");
@@ -19,6 +19,29 @@ function getSettingsPath() {
   return path.join(getDataRoot(), "settings.json");
 }
 
+function encodeSecret(raw) {
+  if (!raw) return null;
+  try {
+    if (safeStorage.isEncryptionAvailable()) {
+      return { enc: true, data: safeStorage.encryptString(raw).toString("base64") };
+    }
+  } catch (_) {}
+  return { enc: false, data: raw };
+}
+
+function decodeSecret(stored) {
+  if (!stored) return null;
+  if (typeof stored === "string") return stored;
+  try {
+    if (stored.enc && safeStorage.isEncryptionAvailable()) {
+      return safeStorage.decryptString(Buffer.from(stored.data, "base64"));
+    }
+    return stored.data || null;
+  } catch (_) {
+    return null;
+  }
+}
+
 function loadSettings() {
   try {
     if (fs.existsSync(getSettingsPath())) {
@@ -28,6 +51,7 @@ function loadSettings() {
   return {
     ramGb: 4,
     javaPath: "",
+    jvmArgs: "",
     gameDir: path.join(app.getPath("appData"), ".minecraft"),
     account: null,
   };
@@ -36,6 +60,15 @@ function loadSettings() {
 function saveSettings(data) {
   fs.mkdirSync(getDataRoot(), { recursive: true });
   fs.writeFileSync(getSettingsPath(), JSON.stringify(data, null, 2), "utf8");
+}
+
+function sanitizeAccountForUI(account) {
+  if (!account) return null;
+  return {
+    type: account.type,
+    name: account.name,
+    uuid: account.uuid,
+  };
 }
 
 function fetchJson(url) {
@@ -85,12 +118,38 @@ function downloadFile(url, dest) {
   });
 }
 
+function findJava8Executables() {
+  const roots = [
+    "C:\\Program Files\\Eclipse Adoptium",
+    "C:\\Program Files\\Java",
+    "C:\\Program Files\\Zulu",
+    "C:\\Program Files\\Microsoft",
+    "C:\\Program Files (x86)\\Java",
+  ];
+  for (const root of roots) {
+    if (!fs.existsSync(root)) continue;
+    try {
+      const dirs = fs.readdirSync(root, { withFileTypes: true }).filter((d) => d.isDirectory());
+      for (const dir of dirs) {
+        const name = dir.name.toLowerCase();
+        if (name.includes("8") || name.includes("1.8")) {
+          const javaw = path.join(root, dir.name, "bin", "javaw.exe");
+          if (fs.existsSync(javaw)) return javaw;
+          const java = path.join(root, dir.name, "bin", "java.exe");
+          if (fs.existsSync(java)) return java;
+        }
+      }
+    } catch (_) {}
+  }
+  return null;
+}
+
 function createWindow() {
   mainWindow = new BrowserWindow({
-    width: 960,
-    height: 620,
-    minWidth: 720,
-    minHeight: 500,
+    width: 980,
+    height: 640,
+    minWidth: 740,
+    minHeight: 520,
     resizable: true,
     frame: false,
     backgroundColor: "#11111B",
@@ -119,12 +178,60 @@ app.on("window-all-closed", () => {
 ipcMain.on("window-minimize", () => mainWindow?.minimize());
 ipcMain.on("window-close", () => app.quit());
 
-ipcMain.handle("get-settings", () => loadSettings());
+ipcMain.handle("get-settings", () => {
+  const settings = loadSettings();
+  return {
+    ...settings,
+    account: sanitizeAccountForUI(settings.account),
+  };
+});
 
 ipcMain.handle("save-settings", (_, partial) => {
-  const merged = { ...loadSettings(), ...partial };
+  const current = loadSettings();
+  const merged = {
+    ...current,
+    ...partial,
+    account: current.account,
+  };
   saveSettings(merged);
-  return merged;
+  return {
+    ...merged,
+    account: sanitizeAccountForUI(merged.account),
+  };
+});
+
+ipcMain.handle("restore-session", async () => {
+  const settings = loadSettings();
+  if (!settings.account) {
+    return { ok: false };
+  }
+  if (settings.account.type === "offline") {
+    cachedAuth = Authenticator.getAuth(settings.account.name);
+    return { ok: true, account: sanitizeAccountForUI(settings.account) };
+  }
+  if (settings.account.type === "microsoft") {
+    const refreshToken = decodeSecret(settings.account.refreshToken);
+    if (!refreshToken) {
+      return { ok: false, reason: "Missing saved token" };
+    }
+    try {
+      const authManager = new Auth("select_account");
+      const xboxManager = await authManager.refresh(refreshToken);
+      const token = await xboxManager.getMinecraft();
+      cachedAuth = token.mclc();
+      settings.account = {
+        type: "microsoft",
+        name: token.profile.name,
+        uuid: token.profile.id,
+        refreshToken: encodeSecret(xboxManager.save()),
+      };
+      saveSettings(settings);
+      return { ok: true, account: sanitizeAccountForUI(settings.account) };
+    } catch (err) {
+      return { ok: false, reason: err.message };
+    }
+  }
+  return { ok: false };
 });
 
 ipcMain.handle("login-microsoft", async () => {
@@ -137,11 +244,12 @@ ipcMain.handle("login-microsoft", async () => {
     type: "microsoft",
     name: token.profile.name,
     uuid: token.profile.id,
+    refreshToken: encodeSecret(xboxManager.save()),
   };
   const settings = loadSettings();
   settings.account = account;
   saveSettings(settings);
-  return account;
+  return sanitizeAccountForUI(account);
 });
 
 ipcMain.handle("login-offline", (_, username) => {
@@ -151,7 +259,7 @@ ipcMain.handle("login-offline", (_, username) => {
   const settings = loadSettings();
   settings.account = account;
   saveSettings(settings);
-  return account;
+  return sanitizeAccountForUI(account);
 });
 
 ipcMain.handle("logout", () => {
@@ -160,6 +268,24 @@ ipcMain.handle("logout", () => {
   settings.account = null;
   saveSettings(settings);
   return true;
+});
+
+ipcMain.handle("detect-java8", () => {
+  return findJava8Executables();
+});
+
+ipcMain.handle("open-folder", async (_, kind, customGameDir) => {
+  const settings = loadSettings();
+  const baseDir = (customGameDir || settings.gameDir || path.join(app.getPath("appData"), ".minecraft")).trim();
+  let target = baseDir;
+  if (kind === "zylosh") {
+    target = path.join(baseDir, "zyloshclient");
+  } else if (kind === "screenshots") {
+    target = path.join(baseDir, "zyloshclient", "screenshots");
+  }
+  fs.mkdirSync(target, { recursive: true });
+  await shell.openPath(target);
+  return target;
 });
 
 ipcMain.handle("check-release", async () => {
@@ -183,12 +309,26 @@ ipcMain.handle("launch-game", async (_, opts) => {
   const sendStatus = (status) => mainWindow?.webContents.send("launch-status", status);
 
   try {
-    const settings = { ...loadSettings(), ...opts };
+    const current = loadSettings();
+    const settings = { ...current, ...opts, account: current.account };
     saveSettings(settings);
 
     if (!cachedAuth) {
       if (settings.account && settings.account.type === "offline") {
         cachedAuth = Authenticator.getAuth(settings.account.name);
+      } else if (settings.account && settings.account.type === "microsoft") {
+        const refreshToken = decodeSecret(settings.account.refreshToken);
+        if (refreshToken) {
+          sendStatus("Refreshing Microsoft session...");
+          const authManager = new Auth("select_account");
+          const xboxManager = await authManager.refresh(refreshToken);
+          const token = await xboxManager.getMinecraft();
+          cachedAuth = token.mclc();
+          settings.account.refreshToken = encodeSecret(xboxManager.save());
+          saveSettings(settings);
+        } else {
+          throw new Error("Please sign in with Microsoft or select Offline mode first.");
+        }
       } else {
         throw new Error("Please sign in with Microsoft or select Offline mode first.");
       }
@@ -254,15 +394,18 @@ ipcMain.handle("launch-game", async (_, opts) => {
     fs.mkdirSync(customDir, { recursive: true });
     fs.writeFileSync(customJsonPath, JSON.stringify(baseJson, null, 2), "utf8");
 
-    if (!fs.existsSync(vanillaJarPath)) {
-      if (baseJson.downloads?.client?.url) {
-        sendLog("[Launcher] Downloading Minecraft 1.8.9 client.jar...");
-        await downloadFile(baseJson.downloads.client.url, vanillaJarPath);
-      }
+    if (!fs.existsSync(vanillaJarPath) && baseJson.downloads?.client?.url) {
+      sendLog("[Launcher] Downloading Minecraft 1.8.9 client.jar...");
+      await downloadFile(baseJson.downloads.client.url, vanillaJarPath);
     }
 
     sendStatus("Launching Minecraft 1.8.9...");
     const launcher = new Client();
+    const extraJvm = (settings.jvmArgs || "")
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean);
+
     const launchOpts = {
       authorization: cachedAuth,
       root: settings.gameDir,
@@ -275,6 +418,7 @@ ipcMain.handle("launch-game", async (_, opts) => {
         max: `${settings.ramGb || 4}G`,
         min: "1G",
       },
+      customArgs: extraJvm,
       customLaunchArgs: ["--tweakClass", TWEAK_CLASS],
       overrides: {
         minecraftJar: vanillaJarPath,

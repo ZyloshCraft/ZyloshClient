@@ -30,10 +30,16 @@
   </header>
 
   <div class="shell">
-    <aside class="sidebar">
+    <aside class="sidebar enter-1">
       <section class="sidebar-section">
         <h2 class="section-title">Account</h2>
-        <div id="account-status" class="account-card">Not signed in</div>
+        <div class="account-card">
+          <img id="account-avatar" class="account-avatar hidden" alt="" width="28" height="28" />
+          <div class="account-info">
+            <div id="account-name" class="account-name">Not signed in</div>
+            <div id="account-mode" class="account-mode">Select an account below</div>
+          </div>
+        </div>
         <div class="stack-8">
           <button id="btn-ms-login" class="btn secondary">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
@@ -64,17 +70,35 @@
           <input id="ram-slider" type="range" min="2" max="12" step="1" value="4" />
         </div>
         <div class="field">
-          <label for="java-path">Java 8 path</label>
+          <div class="field-row">
+            <label for="java-path">Java 8 path</label>
+            <button id="btn-detect-java" class="btn-link" type="button">Auto-detect</button>
+          </div>
           <input id="java-path" type="text" placeholder="Auto-detect JDK 8" />
+        </div>
+        <div class="field">
+          <label for="jvm-args">JVM arguments</label>
+          <input id="jvm-args" type="text" placeholder="-XX:+UseG1GC" />
         </div>
         <div class="field">
           <label for="game-dir">Game directory</label>
           <input id="game-dir" type="text" />
         </div>
       </section>
+
+      <div class="divider"></div>
+
+      <section class="sidebar-section">
+        <h2 class="section-title">Quick folders</h2>
+        <div class="folder-grid">
+          <button id="btn-dir-mc" class="btn quiet-tile" type="button">.minecraft</button>
+          <button id="btn-dir-zylosh" class="btn quiet-tile" type="button">zyloshclient</button>
+          <button id="btn-dir-shots" class="btn quiet-tile" type="button">Screenshots</button>
+        </div>
+      </section>
     </aside>
 
-    <main class="stage">
+    <main class="stage enter-2">
       <section class="launch-header">
         <div class="launch-meta">
           <div class="launch-title-row">
@@ -96,12 +120,17 @@
       <section class="console-section">
         <div class="console-header">
           <h2 class="section-title">Console output</h2>
-          <button id="btn-clear-log" class="btn-link" type="button">Clear</button>
+          <div class="console-actions">
+            <button id="btn-copy-log" class="btn-link" type="button">Copy</button>
+            <button id="btn-clear-log" class="btn-link" type="button">Clear</button>
+          </div>
         </div>
         <pre id="console" class="console"></pre>
       </section>
     </main>
   </div>
+
+  <div id="toast" class="toast" aria-live="polite"></div>
 
   <script src="renderer.js"></script>
 </body>
