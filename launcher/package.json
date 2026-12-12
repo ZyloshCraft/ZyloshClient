@@ -10,12 +10,12 @@
   "author": "Zylosh",
   "license": "GPL-3.0",
   "dependencies": {
-    "minecraft-launcher-core": "^3.19.0",
-    "msmc": "^5.0.0"
+    "minecraft-launcher-core": "^3.18.2",
+    "msmc": "^5.0.5"
   },
   "devDependencies": {
-    "electron": "^33.2.0",
-    "electron-builder": "^25.1.8"
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
   },
   "build": {
     "appId": "fr.zylosh.launcher",
