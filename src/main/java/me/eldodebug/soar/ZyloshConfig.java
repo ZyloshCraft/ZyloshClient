@@ -7,6 +7,8 @@ public final class ZyloshConfig {
 
 	public static final String CLIENT_NAME = "ZyloshClient";
 	public static final String CLIENT_VERSION = "1.0.0";
+	public static final String GITHUB_REPO = "ZyloshCraft/ZyloshClient";
+	public static final boolean CHECK_FOR_UPDATES = true;
 
 	/**
 	 * Replace with your Discord Application ID to enable Discord Rich Presence.

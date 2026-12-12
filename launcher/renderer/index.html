@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>ZyloshClient Launcher</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="titlebar">
+    <div class="brand">
+      <span class="logo-z">Z</span>
+      <span class="brand-name">ZyloshClient</span>
+      <span class="badge" id="release-badge">v1.0.0</span>
+    </div>
+    <div class="window-controls">
+      <button id="btn-min" title="Minimize">─</button>
+      <button id="btn-close" title="Close">✕</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="panel account-panel">
+      <h2>Account</h2>
+      <div id="account-status" class="account-box">Not signed in</div>
+      <div class="account-actions">
+        <button id="btn-ms-login" class="btn primary">Sign in with Microsoft</button>
+        <div class="offline-row">
+          <input id="offline-name" type="text" maxlength="16" placeholder="Offline username" />
+          <button id="btn-offline" class="btn secondary">Offline</button>
+        </div>
+        <button id="btn-logout" class="btn ghost hidden">Sign out</button>
+      </div>
+    </section>
+
+    <section class="panel settings-panel">
+      <h2>Launch Settings</h2>
+      <div class="field">
+        <label for="ram-slider">Allocated RAM: <strong id="ram-value">4 GB</strong></label>
+        <input id="ram-slider" type="range" min="2" max="12" step="1" value="4" />
+      </div>
+      <div class="field">
+        <label for="java-path">Java 8 Path (optional)</label>
+        <input id="java-path" type="text" placeholder="Auto-detect (JDK/JRE 8)" />
+      </div>
+      <div class="field">
+        <label for="game-dir">Game Directory</label>
+        <input id="game-dir" type="text" />
+      </div>
+    </section>
+
+    <section class="panel launch-panel">
+      <div class="launch-info">
+        <div>
+          <div class="status-label">Status: <span id="status-text">Ready</span></div>
+          <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+        </div>
+        <button id="btn-play" class="btn play-btn">PLAY 1.8.9</button>
+      </div>
+      <pre id="console" class="console"></pre>
+    </section>
+  </main>
+
+  <script src="renderer.js"></script>
+</body>
+</html>

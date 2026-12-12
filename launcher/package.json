@@ -1,0 +1,31 @@
+{
+  "name": "zyloshclient-launcher",
+  "version": "1.0.0",
+  "description": "Official Launcher for ZyloshClient (Minecraft 1.8.9)",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win nsis"
+  },
+  "author": "Zylosh",
+  "license": "GPL-3.0",
+  "dependencies": {
+    "minecraft-launcher-core": "^3.19.0",
+    "msmc": "^5.0.0"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "fr.zylosh.launcher",
+    "productName": "ZyloshClient Launcher",
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "../src/main/resources/assets/minecraft/soar/osx.png"
+    }
+  }
+}

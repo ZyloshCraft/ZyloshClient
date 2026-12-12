@@ -38,3 +38,7 @@ bin/
 
 ### Mac OS ###
 .DS_Store
+
+### Launcher ###
+launcher/node_modules/
+launcher/dist/
