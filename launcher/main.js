@@ -176,6 +176,14 @@ app.on("window-all-closed", () => {
 });
 
 ipcMain.on("window-minimize", () => mainWindow?.minimize());
+ipcMain.on("window-maximize", () => {
+  if (!mainWindow) return;
+  if (mainWindow.isMaximized()) {
+    mainWindow.unmaximize();
+  } else {
+    mainWindow.maximize();
+  }
+});
 ipcMain.on("window-close", () => app.quit());
 
 ipcMain.handle("get-settings", () => {
@@ -282,6 +290,8 @@ ipcMain.handle("open-folder", async (_, kind, customGameDir) => {
     target = path.join(baseDir, "zyloshclient");
   } else if (kind === "screenshots") {
     target = path.join(baseDir, "zyloshclient", "screenshots");
+  } else if (kind === "resourcepacks") {
+    target = path.join(baseDir, "resourcepacks");
   }
   fs.mkdirSync(target, { recursive: true });
   await shell.openPath(target);
@@ -435,7 +445,7 @@ ipcMain.handle("launch-game", async (_, opts) => {
     launcher.on("progress", (e) => mainWindow?.webContents.send("launch-progress", e));
     launcher.on("close", (code) => {
       sendLog(`[Launcher] Game exited with code ${code}`);
-      sendStatus("Ready");
+      sendStatus(code !== 0 && code !== null ? "Error" : "Ready");
     });
 
     await launcher.launch(launchOpts);

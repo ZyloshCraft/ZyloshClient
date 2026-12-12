@@ -7,127 +7,243 @@
 </head>
 <body>
   <header class="titlebar">
-    <div class="brand">
-      <svg class="brand-mark" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <circle cx="12" cy="12" r="9.5" stroke="currentColor" stroke-width="1.6"/>
-        <path d="M8 8.25H16L8.25 15.75H16" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"/>
-      </svg>
-      <span class="brand-name">ZyloshClient</span>
-      <span class="version-meta" id="release-badge">v1.0.0</span>
+    <div class="titlebar-left">
+      <span class="titlebar-brand">ZyloshClient</span>
+      <span class="titlebar-ver" id="release-badge">v1.0.0</span>
     </div>
     <div class="window-controls">
       <button id="btn-min" class="win-btn" title="Minimize" aria-label="Minimize">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
           <path d="M5 12h14"/>
         </svg>
       </button>
+      <button id="btn-max" class="win-btn" title="Maximize" aria-label="Maximize">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round">
+          <rect x="4" y="4" width="16" height="16" rx="2"/>
+        </svg>
+      </button>
       <button id="btn-close" class="win-btn win-close" title="Close" aria-label="Close">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
           <path d="M18 6 6 18M6 6l12 12"/>
         </svg>
       </button>
     </div>
   </header>
 
-  <div class="shell">
-    <aside class="sidebar enter-1">
-      <section class="sidebar-section">
-        <h2 class="section-title">Account</h2>
-        <div class="account-card">
-          <img id="account-avatar" class="account-avatar hidden" alt="" width="28" height="28" />
-          <div class="account-info">
-            <div id="account-name" class="account-name">Not signed in</div>
-            <div id="account-mode" class="account-mode">Select an account below</div>
-          </div>
+  <div class="app-body">
+    <nav class="rail" aria-label="Primary navigation">
+      <div class="rail-top">
+        <div class="rail-logo" title="ZyloshClient">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M6.5 6.5H17.5L6.5 17.5H17.5" stroke="#11111B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
         </div>
-        <div class="stack-8">
-          <button id="btn-ms-login" class="btn secondary">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-              <rect x="3" y="3" width="8" height="8" rx="1"/>
-              <rect x="13" y="3" width="8" height="8" rx="1"/>
-              <rect x="3" y="13" width="8" height="8" rx="1"/>
-              <rect x="13" y="13" width="8" height="8" rx="1"/>
-            </svg>
-            <span>Sign in with Microsoft</span>
-          </button>
-          <div class="offline-row">
-            <input id="offline-name" type="text" maxlength="16" placeholder="Offline username" aria-label="Offline username" />
-            <button id="btn-offline" class="btn ghost-border">Offline</button>
-          </div>
-          <button id="btn-logout" class="btn quiet hidden">Sign out</button>
-        </div>
-      </section>
-
-      <div class="divider"></div>
-
-      <section class="sidebar-section">
-        <h2 class="section-title">Launch settings</h2>
-        <div class="field">
-          <div class="field-row">
-            <label for="ram-slider">Allocated RAM</label>
-            <span id="ram-value" class="mono-value">4 GB</span>
-          </div>
-          <input id="ram-slider" type="range" min="2" max="12" step="1" value="4" />
-        </div>
-        <div class="field">
-          <div class="field-row">
-            <label for="java-path">Java 8 path</label>
-            <button id="btn-detect-java" class="btn-link" type="button">Auto-detect</button>
-          </div>
-          <input id="java-path" type="text" placeholder="Auto-detect JDK 8" />
-        </div>
-        <div class="field">
-          <label for="jvm-args">JVM arguments</label>
-          <input id="jvm-args" type="text" placeholder="-XX:+UseG1GC" />
-        </div>
-        <div class="field">
-          <label for="game-dir">Game directory</label>
-          <input id="game-dir" type="text" />
-        </div>
-      </section>
-
-      <div class="divider"></div>
-
-      <section class="sidebar-section">
-        <h2 class="section-title">Quick folders</h2>
-        <div class="folder-grid">
-          <button id="btn-dir-mc" class="btn quiet-tile" type="button">.minecraft</button>
-          <button id="btn-dir-zylosh" class="btn quiet-tile" type="button">zyloshclient</button>
-          <button id="btn-dir-shots" class="btn quiet-tile" type="button">Screenshots</button>
-        </div>
-      </section>
-    </aside>
-
-    <main class="stage enter-2">
-      <section class="launch-header">
-        <div class="launch-meta">
-          <div class="launch-title-row">
-            <h1>Minecraft 1.8.9</h1>
-            <span class="status-pill" id="status-pill">
-              <span class="status-dot" id="status-dot"></span>
-              <span id="status-text">Ready</span>
-            </span>
-          </div>
-          <p class="specs-line" id="specs-line">1.8.9 · 4 GB · v1.0.0</p>
-        </div>
-        <button id="btn-play" class="btn play-btn">Launch 1.8.9</button>
-      </section>
-
-      <div class="progress-track" aria-label="Launch progress">
-        <div id="progress-fill" class="progress-fill"></div>
       </div>
 
-      <section class="console-section">
-        <div class="console-header">
-          <h2 class="section-title">Console output</h2>
-          <div class="console-actions">
-            <button id="btn-copy-log" class="btn-link" type="button">Copy</button>
-            <button id="btn-clear-log" class="btn-link" type="button">Clear</button>
+      <div class="rail-tabs">
+        <button class="rail-tab active" data-tab="home" title="Home" aria-label="Home">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6h-5v6H4a1 1 0 0 1-1-1z"/>
+          </svg>
+        </button>
+        <button class="rail-tab" data-tab="settings" title="Settings" aria-label="Settings">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </button>
+        <button class="rail-tab" data-tab="console" title="Console" aria-label="Console">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="16" rx="2.5"/>
+            <path d="m7.5 10 3 2.5-3 2.5M12.5 15h4"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="rail-bottom">
+        <button id="btn-account-modal" class="avatar-btn" title="Account" aria-label="Account">
+          <img id="rail-avatar" class="rail-avatar hidden" alt="" width="32" height="32" />
+          <svg id="rail-avatar-fallback" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="8" r="4"/>
+            <path d="M4 20c0-3.5 3.6-6 8-6s8 2.5 8 6"/>
+          </svg>
+          <span id="rail-account-dot" class="rail-account-dot"></span>
+        </button>
+        <button id="btn-rail-logout" class="rail-icon-btn hidden" title="Sign out" aria-label="Sign out">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>
+          </svg>
+        </button>
+      </div>
+    </nav>
+
+    <main class="content">
+      <!-- HOME VIEW -->
+      <section id="view-home" class="view active">
+        <div class="hero-card">
+          <div class="hero-bg"></div>
+          <div class="hero-scrim"></div>
+          <div class="hero-inner">
+            <div class="hero-left">
+              <div class="hero-title-row">
+                <h1>ZyloshClient</h1>
+                <span class="hero-ver" id="hero-ver">v1.0.0</span>
+              </div>
+              <div class="status-pill">
+                <span class="status-dot" id="status-dot"></span>
+                <span id="status-summary">Ready • Minecraft 1.8.9 • 4 GB RAM</span>
+              </div>
+              <p class="hero-sub">Java 8 • Catppuccin Mocha • Offline-first</p>
+            </div>
+
+            <div class="hero-right">
+              <div class="launch-cta-group">
+                <button id="btn-play" class="btn-launch">Launch 1.8.9</button>
+                <div id="hero-progress-wrap" class="hero-progress-wrap hidden">
+                  <div class="hero-progress-track">
+                    <div id="progress-fill" class="hero-progress-fill"></div>
+                  </div>
+                  <span id="hero-progress-label" class="hero-progress-label">Preparing...</span>
+                </div>
+              </div>
+              <span class="release-chip" id="release-chip">Release 1.8.9</span>
+            </div>
           </div>
         </div>
-        <pre id="console" class="console"></pre>
+
+        <div class="bento-grid">
+          <div class="bento-card">
+            <div class="card-header">
+              <h2>What's New</h2>
+              <span class="card-tag" id="changelog-tag">v1.0.0</span>
+            </div>
+            <ul class="changelog-list">
+              <li><span class="pill-new">+ New</span><span>Added Pride Flag Capes &amp; Cosmetics</span></li>
+              <li><span class="pill-new">+ New</span><span>FPS Boost &amp; VSync Unlocked (260 FPS)</span></li>
+              <li><span class="pill-new">+ New</span><span>Catppuccin Mocha ClickGUI &amp; HUD</span></li>
+              <li><span class="pill-new">+ New</span><span>Offline-first startup (zero telemetry)</span></li>
+              <li><span class="pill-new">+ New</span><span>Auto-detect JDK 8 &amp; persistent auth</span></li>
+            </ul>
+          </div>
+
+          <div class="bento-card">
+            <div class="card-header">
+              <h2>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+                </svg>
+                Quick Folders
+              </h2>
+            </div>
+            <div class="folders-grid">
+              <button id="btn-dir-mc" class="folder-btn" type="button">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+                <span>.minecraft</span>
+              </button>
+              <button id="btn-dir-zylosh" class="folder-btn" type="button">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+                <span>zyloshclient</span>
+              </button>
+              <button id="btn-dir-shots" class="folder-btn" type="button">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="m21 16-5-5-6 6"/></svg>
+                <span>Screenshots</span>
+              </button>
+              <button id="btn-dir-packs" class="folder-btn" type="button">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12 4 7.5"/></svg>
+                <span>Resource Packs</span>
+              </button>
+            </div>
+            <div class="env-footer" id="env-footer">
+              Allocated RAM: 4 GB • Auto-detect JDK 8 • Directory: ~/.minecraft
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SETTINGS VIEW -->
+      <section id="view-settings" class="view">
+        <div class="bento-card settings-card">
+          <div class="card-header">
+            <h2>Launch Settings</h2>
+            <span class="card-tag">Minecraft 1.8.9</span>
+          </div>
+
+          <div class="settings-grid">
+            <div class="field">
+              <div class="field-row">
+                <label for="ram-slider">Allocated RAM</label>
+                <span id="ram-value" class="mono-accent">4 GB</span>
+              </div>
+              <input id="ram-slider" type="range" min="2" max="12" step="1" value="4" />
+            </div>
+
+            <div class="field">
+              <div class="field-row">
+                <label for="java-path">Java 8 Path</label>
+                <button id="btn-detect-java" class="btn-inline" type="button">Auto-detect JDK 8</button>
+              </div>
+              <input id="java-path" type="text" placeholder="Auto-detect JDK 8" />
+            </div>
+
+            <div class="field">
+              <label for="jvm-args">JVM Arguments</label>
+              <input id="jvm-args" type="text" placeholder="-XX:+UseG1GC" />
+            </div>
+
+            <div class="field">
+              <label for="game-dir">Game Directory</label>
+              <input id="game-dir" type="text" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CONSOLE VIEW -->
+      <section id="view-console" class="view console-view">
+        <div class="bento-card console-card">
+          <div class="card-header">
+            <h2>Console Output</h2>
+            <div class="console-actions">
+              <button id="btn-copy-log" class="btn-inline" type="button">Copy</button>
+              <button id="btn-clear-log" class="btn-inline" type="button">Clear</button>
+            </div>
+          </div>
+          <pre id="console" class="console"></pre>
+        </div>
       </section>
     </main>
+  </div>
+
+  <!-- ACCOUNT MODAL -->
+  <div id="account-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-title">Account</h3>
+        <button id="btn-close-modal" class="win-btn" aria-label="Close modal">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+            <path d="M18 6 6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-account-summary">
+        <img id="modal-avatar" class="rail-avatar hidden" alt="" width="32" height="32" />
+        <div>
+          <div id="account-name" class="modal-acc-name">Not signed in</div>
+          <div id="account-mode" class="modal-acc-mode">Choose Microsoft or Offline below</div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-ms-login" class="btn-ms">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg>
+          <span>Sign in with Microsoft</span>
+        </button>
+        <div class="offline-row">
+          <input id="offline-name" type="text" maxlength="16" placeholder="Offline username" aria-label="Offline username" />
+          <button id="btn-offline" class="btn-offline">Offline</button>
+        </div>
+        <button id="btn-logout" class="btn-signout hidden">Sign out</button>
+      </div>
+    </div>
   </div>
 
   <div id="toast" class="toast" aria-live="polite"></div>
