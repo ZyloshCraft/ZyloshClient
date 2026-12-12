@@ -16,32 +16,11 @@ public class NewsManager {
 	private final CopyOnWriteArrayList<News> news = new CopyOnWriteArrayList<News>();
 	
 	public NewsManager() {
-		Multithreading.runAsync(this::loadNews);
+		// Offline mode: external news endpoint disabled.
 	}
 	
 	private void loadNews() {
-		
-		JsonObject jsonObject = HttpUtils.readJson("https://glideclient.github.io/data/news/news.json", null);
-		
-		if(jsonObject != null) {
-			
-			JsonArray jsonArray = JsonUtils.getArrayProperty(jsonObject, "news");
-			
-			if(jsonArray != null) {
-
-				Iterator<JsonElement> iterator = jsonArray.iterator();
-
-				while(iterator.hasNext()) {
-
-
-					JsonElement jsonElement = (JsonElement) iterator.next();
-                    Gson gson = new Gson();
-                    JsonObject changelogJsonObject = gson.fromJson(jsonElement, JsonObject.class);
-
-                    news.add(new News(JsonUtils.getStringProperty(changelogJsonObject, "title", "null"), JsonUtils.getStringProperty(changelogJsonObject, "subtitle", "null"), JsonUtils.getStringProperty(changelogJsonObject, "body", "null")));
-                }
-			}
-		}
+		// Intentionally left empty to avoid external HTTP requests.
 	}
 
 	public CopyOnWriteArrayList<News> getNews() {

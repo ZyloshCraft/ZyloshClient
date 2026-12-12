@@ -15,7 +15,7 @@ public class FileManager {
 	
 	public FileManager() {
 		
-		glideDir = new File(Minecraft.getMinecraft().mcDataDir, "glide");
+		glideDir = new File(Minecraft.getMinecraft().mcDataDir, "zyloshclient");
 		soarDir = new File(Minecraft.getMinecraft().mcDataDir, "soar");
 		profileDir = new File(glideDir, "profile");
 		cacheDir = new File(glideDir, "cache");
@@ -26,12 +26,7 @@ public class FileManager {
 		try{
 
 			if(!glideDir.exists()){
-				if(soarDir.exists()) {
-					migrationSuccess = soarDir.renameTo(glideDir);
-					if(!migrationSuccess) createDir(glideDir);
-				} else {
-					createDir(glideDir);
-				}
+				createDir(glideDir);
 			}
 
 			if(!profileDir.exists()) createDir(profileDir);
@@ -43,7 +38,7 @@ public class FileManager {
 			createVersionFile();
 
 		} catch (Exception e) {
-			GlideLogger.error("Something has gone very wrong while trying to create the glide folder which may result in crashes later", e);
+			GlideLogger.error("Something has gone very wrong while trying to create the zyloshclient folder which may result in crashes later", e);
 		}
 
 	}

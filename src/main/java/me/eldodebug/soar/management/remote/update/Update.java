@@ -8,8 +8,8 @@ import me.eldodebug.soar.utils.network.HttpUtils;
 
 public class Update {
 
-    String updateLink = "https://glideclient.github.io/";
-    String updateVersionString = "something is broken lmao";
+    String updateLink = "";
+    String updateVersionString = "1.0.0";
     int updateBuildID = 0;
     boolean discontinued = false;
     boolean soar8Released = false;
@@ -47,29 +47,17 @@ public class Update {
 
 
     public void check(){
-        try{
-            Multithreading.runAsync(this::checkUpdates);
-        } catch (Exception ignored){}
+        // Offline mode: external update check disabled.
     }
 
     public void checkForUpdates(){
         Glide g = Glide.getInstance();
-        if (g.getVersionIdentifier() < this.updateBuildID){
-            g.setUpdateNeeded(true);
-        }
-        g.setSoar8Released(getSoar8Released());
+        g.setUpdateNeeded(false);
+        g.setSoar8Released(false);
     }
 
     private void checkUpdates() {
-        JsonObject jsonObject = HttpUtils.readJson("https://glideclient.github.io/data/meta/client.json", null);
-        if (jsonObject != null) {
-            setUpdateLink(JsonUtils.getStringProperty(jsonObject, "updatelink", "https://glideclient.github.io/"));
-            setVersionString(JsonUtils.getStringProperty(jsonObject, "latestversionstring", "something is broken lmao"));
-            setBuildID(JsonUtils.getIntProperty(jsonObject, "latestversion", 0));
-            setDiscontinued(JsonUtils.getBooleanProperty(jsonObject, "discontinued", false));
-            setSoar8Released(JsonUtils.getBooleanProperty(jsonObject, "soar8released", false));
-            checkForUpdates();
-        }
+        // Intentionally left empty to avoid external HTTP requests.
     }
 
 }

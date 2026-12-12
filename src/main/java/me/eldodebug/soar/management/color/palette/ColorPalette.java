@@ -71,7 +71,7 @@ public class ColorPalette {
 		Glide instance = Glide.getInstance();
 		
 		if(instance == null || instance.getColorManager() == null) {
-			return Theme.LIGHT;
+			return Theme.DARK;
 		}
 		
 		return instance.getColorManager().getTheme();

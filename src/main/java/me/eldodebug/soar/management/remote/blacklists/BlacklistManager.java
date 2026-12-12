@@ -19,38 +19,11 @@ public class BlacklistManager {
 	}
 
 	public void check(){
-		Multithreading.runAsync(this::loadBlacklists);
+		// Offline mode: external blacklist endpoint disabled.
 	}
 
 	private void loadBlacklists() {
-		
-		JsonObject jsonObject = HttpUtils.readJson("https://glideclient.github.io/data/servers/blacklist.json", null);
-		
-		if(jsonObject != null) {
-			
-			JsonArray jsonArray = JsonUtils.getArrayProperty(jsonObject, "blacklist");
-			
-			if(jsonArray != null) {
-
-                for (JsonElement jsonElement : jsonArray) {
-
-                    Gson gson = new Gson();
-                    JsonObject serverJsonObject = gson.fromJson(jsonElement, JsonObject.class);
-
-                    String serverIp = JsonUtils.getStringProperty(serverJsonObject, "serverip", "null");
-                    JsonArray modsArray = JsonUtils.getArrayProperty(serverJsonObject, "mods");
-                    CopyOnWriteArrayList<String> modsList = new CopyOnWriteArrayList<>();
-
-                    if (modsArray != null) {
-                        for (JsonElement modElement : modsArray) {
-                            modsList.add(modElement.getAsString());
-                        }
-                    }
-
-                    blacklist.add(new Server(serverIp, modsList));
-                }
-			}
-		}
+		// Intentionally left empty to avoid external HTTP requests.
 	}
 
 	public CopyOnWriteArrayList<Server> getBlacklist() {

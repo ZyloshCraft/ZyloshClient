@@ -6,7 +6,7 @@ import me.eldodebug.soar.utils.ColorUtils;
 import me.eldodebug.soar.utils.animation.simple.SimpleAnimation;
 
 public enum Theme {
-	DARK(0, "Dark", new Color(19, 19, 20), new Color(34, 35, 39), new Color(255, 255, 255), new Color(235, 235, 235)),
+	DARK(0, "Dark", new Color(17, 17, 27), new Color(30, 30, 46), new Color(205, 214, 244), new Color(166, 173, 200)),
 	LIGHT(1, "Light", new Color(254, 254, 254), new Color(238, 238, 238), new Color(54, 54, 54), new Color(107, 117, 129)), 
 	DARK_BLUE(2, "Dark Blue", new Color(22, 28, 41), new Color(27, 36, 52), new Color(157, 175, 211), new Color(116, 131, 164)), 
 	MIDNIGHT(3, "Midnight", new Color(47, 54, 61), new Color(36, 41, 46), new Color(255, 255, 255), new Color(235, 235, 235)), 
@@ -92,6 +92,6 @@ public enum Theme {
 			}
 		}
 		
-		return LIGHT;
+		return DARK;
 	}
 }

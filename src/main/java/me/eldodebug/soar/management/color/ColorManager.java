@@ -15,9 +15,9 @@ public class ColorManager {
 	
 	public ColorManager() {
 		
-		theme = Theme.LIGHT;
+		theme = Theme.DARK;
 		
-		add("Default", new Color(170, 255, 169), new Color(17, 255, 189));
+		add("Default", new Color(137, 180, 250), new Color(203, 166, 247));
 		add("Evening Sunshine", new Color(185, 43, 39), new Color(21, 101, 192));
 		add("Light Orange", new Color(255, 183, 94), new Color(237, 143, 3));
 		add("Reef", new Color(0, 210, 255), new Color(58, 123, 213));

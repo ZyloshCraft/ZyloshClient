@@ -73,9 +73,9 @@ public class Glide {
 	private RestrictedMod restrictedMod;
 	
 	public Glide() {
-		name = "Glide";
-		version = "7.2";
-		verIdentifier = 7201;
+		name = "ZyloshClient";
+		version = "1.0.0";
+		verIdentifier = 1000;
 	}
 	
 	public void start() {
@@ -86,7 +86,7 @@ public class Glide {
 		blacklistManager = new BlacklistManager();
 		restrictedMod = new RestrictedMod();
 		try {
-			restrictedMod.shouldCheck = !System.getProperty("me.eldodebug.soar.glideclient.blacklistchecks", "true").equalsIgnoreCase("false");
+			restrictedMod.shouldCheck = !System.getProperty("fr.zylosh.client.blacklistchecks", "true").equalsIgnoreCase("false");
 		} catch (Exception ignored) {}
 		fileManager = new FileManager();
 		firstLoginFile = new File(fileManager.getCacheDir(), "first.tmp");

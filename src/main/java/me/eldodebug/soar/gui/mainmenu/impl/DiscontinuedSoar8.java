@@ -73,7 +73,7 @@ public class DiscontinuedSoar8 extends MainMenuScene {
 			int acX = sr.getScaledWidth() / 2 - (acWidth / 2);
 			int acY = sr.getScaledHeight() / 2 - (acHeight / 2);
 			if (MouseUtils.isInside(mouseX, mouseY, acX + acWidth/2 + 5, acY + acHeight - 32, 90, 20)) {
-				try{ Desktop.getDesktop().browse(new URI("https://glideclient.github.io/soar8")); } catch (Exception ignored) {}
+				exitGui();
 			}
 			if (MouseUtils.isInside(mouseX, mouseY, acX + acWidth/2 - 95, acY + acHeight - 32, 90, 20)) {
 				exitGui();

@@ -26,15 +26,9 @@ public class DiscordStats {
     public int getMemberOnline(){return membersOnline;}
 
     public void check(){
-        Multithreading.runAsync(this::checkDiscordValues);
+        // Offline mode: external Discord invite stats endpoint disabled.
     }
     public void checkDiscordValues(){
-        DiscordStats discordStats = Glide.getInstance().getDiscordStats();
-        JsonObject jsonObject = HttpUtils.readJson("https://discord.com/api/v9/invites/42PXqKvwxq?with_counts=true", null);
-
-        if(jsonObject != null) {
-            discordStats.setMemberCount(JsonUtils.getIntProperty(jsonObject, "approximate_member_count", -1));
-            discordStats.setMemberOnline(JsonUtils.getIntProperty(jsonObject, "approximate_presence_count", -1));
-        }
+        // Intentionally left empty to avoid external HTTP requests.
     }
 }

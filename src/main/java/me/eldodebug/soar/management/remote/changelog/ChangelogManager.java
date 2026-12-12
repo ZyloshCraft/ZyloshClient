@@ -20,33 +20,11 @@ public class ChangelogManager {
 	private CopyOnWriteArrayList<Changelog> changelogs = new CopyOnWriteArrayList<Changelog>();
 
 	public ChangelogManager() {
-		Multithreading.runAsync(() -> loadChangelog());
+		// Offline mode: external changelog endpoint disabled.
 	}
 	
 	private void loadChangelog() {
-
-		JsonObject jsonObject = HttpUtils.readJson("https://glideclient.github.io/changelogs/versions/" + Glide.getInstance().getVersionIdentifier() + ".json", null);
-
-
-		if(jsonObject != null) {
-			
-			JsonArray jsonArray = JsonUtils.getArrayProperty(jsonObject, "changelogs");
-			
-			if(jsonArray != null) {
-				
-				Iterator<JsonElement> iterator = jsonArray.iterator();
-				
-				while(iterator.hasNext()) {
-					
-					JsonElement jsonElement = (JsonElement) iterator.next();
-					Gson gson = new Gson();
-					JsonObject changelogJsonObject = gson.fromJson(jsonElement, JsonObject.class);
-					
-					changelogs.add(new Changelog(JsonUtils.getStringProperty(changelogJsonObject, "text", "null"), 
-							ChangelogType.getTypeById(JsonUtils.getIntProperty(changelogJsonObject, "type", 999))));
-				}
-			}
-		}
+		// Intentionally left empty to avoid external HTTP requests.
 	}
 
 	public CopyOnWriteArrayList<Changelog> getChangelogs() {

@@ -5,6 +5,7 @@ import java.awt.Desktop;
 import java.net.URL;
 
 import me.eldodebug.soar.Glide;
+import me.eldodebug.soar.ZyloshConfig;
 import me.eldodebug.soar.gui.modmenu.GuiModMenu;
 import me.eldodebug.soar.gui.modmenu.category.Category;
 import me.eldodebug.soar.management.remote.changelog.Changelog;
@@ -143,8 +144,11 @@ public class HomeCategory extends Category {
 		int discordStartX = this.getX() + 230;
 		int discordStartY = this.getY() + 179;
 			if(MouseUtils.isInside(mouseX, mouseY, discordStartX + 174 - 60, discordStartY + 60, 52, 18)) {
-				try {
-					Desktop.getDesktop().browse(new URL("https://glideclient.github.io/discord").toURI());
-				} catch (Exception e) {}}
+				if (ZyloshConfig.DISCORD_INVITE_URL != null && !ZyloshConfig.DISCORD_INVITE_URL.isEmpty()) {
+					try {
+						Desktop.getDesktop().browse(new URL(ZyloshConfig.DISCORD_INVITE_URL).toURI());
+					} catch (Exception e) {}
+				}
+			}
 	}
 }

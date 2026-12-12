@@ -3,6 +3,7 @@ package me.eldodebug.soar.discord;
 import java.time.OffsetDateTime;
 
 import me.eldodebug.soar.Glide;
+import me.eldodebug.soar.ZyloshConfig;
 import me.eldodebug.soar.discord.ipc.IPCClient;
 import me.eldodebug.soar.discord.ipc.IPCListener;
 import me.eldodebug.soar.discord.ipc.entities.RichPresence;
@@ -13,15 +14,18 @@ public class DiscordRPC {
 	private IPCClient client;
 	
 	public void start() {
+		if (ZyloshConfig.DISCORD_APP_ID <= 0L) {
+			return;
+		}
 		
-		client = new IPCClient(1059341815205068901L);
+		client = new IPCClient(ZyloshConfig.DISCORD_APP_ID);
 		client.setListener(new IPCListener() {
 			@Override
 			public void onReady(IPCClient client) {
 				
 				RichPresence.Builder builder = new RichPresence.Builder();
 				
-				builder.setState("Playing Glide Client v" + Glide.getInstance().getVersion())
+				builder.setState("Playing ZyloshClient v" + Glide.getInstance().getVersion())
 						.setStartTimestamp(OffsetDateTime.now())
 						.setLargeImage("icon");
 				
@@ -37,7 +41,10 @@ public class DiscordRPC {
 	}
 	
 	public void stop() {
-		client.close();
+		if (client != null) {
+			client.close();
+			client = null;
+		}
 	}
 
 	public IPCClient getClient() {

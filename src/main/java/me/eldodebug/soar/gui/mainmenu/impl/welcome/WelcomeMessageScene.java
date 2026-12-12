@@ -36,9 +36,9 @@ public class WelcomeMessageScene extends MainMenuScene {
 		ScaledResolution sr = new ScaledResolution(mc);
 		NanoVGManager nvg = Glide.getInstance().getNanoVGManager();
 		String hello = "Hello!";
-		String welcomeMessage = "Welcome to Glide Client";
-		String setupMessage = "An Updated Version of Soar Client";
-		String setupMessage2 = "Time to setup Glide.";
+		String welcomeMessage = "Welcome to ZyloshClient";
+		String setupMessage = "Minecraft 1.8.9 Client";
+		String setupMessage2 = "Time to setup ZyloshClient.";
 		
 		BlurUtils.drawBlurScreen(14);
 		
