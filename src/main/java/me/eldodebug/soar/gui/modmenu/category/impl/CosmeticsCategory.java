@@ -176,6 +176,7 @@ public class CosmeticsCategory extends Category {
 
 			if (MouseUtils.isInside(mouseX, mouseY, this.getX() + 15 + offsetX, this.getY() + offsetY, 88, 135) && mouseButton == 0) {
 				capeManager.setCurrentCape(cape);
+				Glide.getInstance().getProfileManager().save();
 			}
 
 			offsetX += 100;

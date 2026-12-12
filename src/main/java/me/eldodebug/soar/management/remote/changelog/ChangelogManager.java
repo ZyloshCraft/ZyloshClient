@@ -24,6 +24,7 @@ public class ChangelogManager {
 	}
 	
 	private void loadChangelog() {
+		changelogs.add(new Changelog("Fixed cosmetic cape persistence across restarts", ChangelogType.FIXED));
 		changelogs.add(new Changelog("Added 6 Pride Flag capes (Non-Binary, Genderfluid, Aroace, Aromantic, Asexual, Bisexual)", ChangelogType.ADDED));
 		changelogs.add(new Changelog("Redesigned Launcher with Catppuccin Mocha UI, persistent Microsoft auth, and extra launch options", ChangelogType.ADDED));
 		changelogs.add(new Changelog("Catppuccin Mocha dark theme enabled by default (#11111B / #1E1E2E)", ChangelogType.ADDED));

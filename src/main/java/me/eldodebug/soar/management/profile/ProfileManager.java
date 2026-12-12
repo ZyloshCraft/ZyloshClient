@@ -11,6 +11,7 @@ import com.google.gson.JsonObject;
 
 import me.eldodebug.soar.Glide;
 import me.eldodebug.soar.logger.GlideLogger;
+import me.eldodebug.soar.management.cape.CapeManager;
 import me.eldodebug.soar.management.color.ColorManager;
 import me.eldodebug.soar.management.color.Theme;
 import me.eldodebug.soar.management.file.FileManager;
@@ -346,6 +347,11 @@ public class ProfileManager {
 						}
 					}
 				}
+			}
+
+			CapeManager capeManager = instance.getCapeManager();
+			if (capeManager != null && me.eldodebug.soar.management.mods.impl.InternalSettingsMod.getInstance() != null) {
+				capeManager.setCurrentCape(capeManager.getCapeByName(me.eldodebug.soar.management.mods.impl.InternalSettingsMod.getInstance().getCapeConfigName()));
 			}
 		} catch (Exception e) {
 			GlideLogger.error("Failed to load profile", e);

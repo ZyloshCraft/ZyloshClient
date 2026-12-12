@@ -52,6 +52,9 @@ const offlineName = $("offline-name");
 const toastEl = $("toast");
 
 let toastTimer = null;
+const MAX_LOG_LINES = 500;
+let logLines = [];
+let logFlushPending = false;
 
 function switchTab(tabName) {
   tabs.forEach((t) => {
@@ -96,11 +99,26 @@ function setStatus(status) {
   }
 }
 
+function flushLogs() {
+  logFlushPending = false;
+  consoleEl.textContent = logLines.length ? `${logLines.join("\n")}\n` : "";
+  consoleEl.scrollTop = consoleEl.scrollHeight;
+}
+
 function appendLog(line) {
-  consoleEl.textContent += line.endsWith("\n") ? line : `${line}\n`;
-  requestAnimationFrame(() => {
-    consoleEl.scrollTop = consoleEl.scrollHeight;
-  });
+  const parts = String(line).replace(/\r\n/g, "\n").split("\n");
+  for (const part of parts) {
+    if (part.length > 0) {
+      logLines.push(part.length > 2000 ? `${part.slice(0, 2000)}...` : part);
+    }
+  }
+  if (logLines.length > MAX_LOG_LINES) {
+    logLines = logLines.slice(-MAX_LOG_LINES);
+  }
+  if (!logFlushPending) {
+    logFlushPending = true;
+    requestAnimationFrame(flushLogs);
+  }
 }
 
 function renderAccount(account) {
@@ -159,6 +177,7 @@ accountModal.addEventListener("click", (e) => {
 });
 
 btnClearLog.addEventListener("click", () => {
+  logLines = [];
   consoleEl.textContent = "";
 });
 btnCopyLog.addEventListener("click", async () => {
