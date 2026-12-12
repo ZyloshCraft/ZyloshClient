@@ -221,6 +221,12 @@ ipcMain.handle("launch-game", async (_, opts) => {
       await downloadFile("https://libraries.minecraft.net/net/minecraft/launchwrapper/1.12/launchwrapper-1.12.jar", lwPath);
     }
 
+    const asmPath = path.join(settings.gameDir, "libraries", "org", "ow2", "asm", "asm-all", "5.0.3", "asm-all-5.0.3.jar");
+    if (!fs.existsSync(asmPath)) {
+      sendLog("[Launcher] Downloading asm-all-5.0.3.jar...");
+      await downloadFile("https://repo1.maven.org/maven2/org/ow2/asm/asm-all/5.0.3/asm-all-5.0.3.jar", asmPath);
+    }
+
     const vanillaDir = path.join(settings.gameDir, "versions", "1.8.9");
     const vanillaJsonPath = path.join(vanillaDir, "1.8.9.json");
     const vanillaJarPath = path.join(vanillaDir, "1.8.9.jar");
@@ -242,6 +248,7 @@ ipcMain.handle("launch-game", async (_, opts) => {
     baseJson.libraries = [
       { name: "fr.zylosh.client:ZyloshClient:1.0.0" },
       { name: "net.minecraft:launchwrapper:1.12" },
+      { name: "org.ow2.asm:asm-all:5.0.3" },
       ...(baseJson.libraries || []),
     ];
     fs.mkdirSync(customDir, { recursive: true });
@@ -271,6 +278,7 @@ ipcMain.handle("launch-game", async (_, opts) => {
       customLaunchArgs: ["--tweakClass", TWEAK_CLASS],
       overrides: {
         minecraftJar: vanillaJarPath,
+        assetIndex: "1.8",
       },
     };
 
