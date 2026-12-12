@@ -11,9 +11,28 @@ const javaPath = $("java-path");
 const gameDir = $("game-dir");
 const btnPlay = $("btn-play");
 const statusText = $("status-text");
+const statusDot = $("status-dot");
+const specsLine = $("specs-line");
 const progressFill = $("progress-fill");
 const consoleEl = $("console");
 const releaseBadge = $("release-badge");
+const btnClearLog = $("btn-clear-log");
+
+let currentTag = "v1.0.0";
+
+function updateSpecs() {
+  specsLine.textContent = `1.8.9 · ${ramSlider.value} GB · ${currentTag}`;
+}
+
+function setStatus(status) {
+  statusText.textContent = status;
+  statusDot.classList.remove("running", "error");
+  if (status === "Running") {
+    statusDot.classList.add("running");
+  } else if (status === "Error" || status === "Auth failed") {
+    statusDot.classList.add("error");
+  }
+}
 
 function appendLog(line) {
   consoleEl.textContent += line.endsWith("\n") ? line : `${line}\n`;
@@ -35,20 +54,24 @@ function renderAccount(account) {
 
 $("btn-min").addEventListener("click", () => window.zylosh.minimize());
 $("btn-close").addEventListener("click", () => window.zylosh.close());
+btnClearLog.addEventListener("click", () => {
+  consoleEl.textContent = "";
+});
 
 ramSlider.addEventListener("input", () => {
   ramValue.textContent = `${ramSlider.value} GB`;
+  updateSpecs();
 });
 
 btnMsLogin.addEventListener("click", async () => {
   try {
-    statusText.textContent = "Signing in with Microsoft...";
+    setStatus("Signing in...");
     const account = await window.zylosh.loginMicrosoft();
     renderAccount(account);
-    statusText.textContent = "Ready";
+    setStatus("Ready");
   } catch (err) {
     appendLog(`[AUTH ERROR] ${err.message}`);
-    statusText.textContent = "Auth failed";
+    setStatus("Auth failed");
   }
 });
 
@@ -77,7 +100,7 @@ btnPlay.addEventListener("click", async () => {
 
 window.zylosh.onLog(appendLog);
 window.zylosh.onStatus((status) => {
-  statusText.textContent = status;
+  setStatus(status);
   if (status === "Ready" || status === "Error") {
     btnPlay.disabled = false;
     progressFill.style.width = status === "Ready" ? "0%" : "100%";
@@ -97,9 +120,12 @@ window.zylosh.onProgress((data) => {
   javaPath.value = settings.javaPath || "";
   gameDir.value = settings.gameDir || "";
   renderAccount(settings.account);
+  updateSpecs();
 
   const rel = await window.zylosh.checkRelease();
   if (rel.ok && rel.tag) {
+    currentTag = rel.tag;
     releaseBadge.textContent = rel.tag;
+    updateSpecs();
   }
 })();
