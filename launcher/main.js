@@ -53,6 +53,11 @@ function loadSettings() {
     javaPath: "",
     jvmArgs: "",
     gameDir: path.join(app.getPath("appData"), ".minecraft"),
+    windowWidth: 1280,
+    windowHeight: 720,
+    fullscreen: false,
+    closeOnLaunch: false,
+    autoSwitchConsole: true,
     account: null,
   };
 }
@@ -428,6 +433,11 @@ ipcMain.handle("launch-game", async (_, opts) => {
         max: `${settings.ramGb || 4}G`,
         min: "1G",
       },
+      window: {
+        width: Number(settings.windowWidth) || 1280,
+        height: Number(settings.windowHeight) || 720,
+        fullscreen: Boolean(settings.fullscreen),
+      },
       customArgs: extraJvm,
       customLaunchArgs: ["--tweakClass", TWEAK_CLASS],
       overrides: {
@@ -445,10 +455,16 @@ ipcMain.handle("launch-game", async (_, opts) => {
     launcher.on("progress", (e) => mainWindow?.webContents.send("launch-progress", e));
     launcher.on("close", (code) => {
       sendLog(`[Launcher] Game exited with code ${code}`);
+      if (settings.closeOnLaunch && mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.show();
+      }
       sendStatus(code !== 0 && code !== null ? "Error" : "Ready");
     });
 
     await launcher.launch(launchOpts);
+    if (settings.closeOnLaunch && mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.hide();
+    }
     sendStatus("Running");
     return { ok: true };
   } catch (err) {

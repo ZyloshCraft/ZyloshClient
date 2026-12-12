@@ -34,23 +34,24 @@
     <nav class="rail" aria-label="Primary navigation">
       <div class="rail-top">
         <div class="rail-logo" title="ZyloshClient">
-          <img src="../../src/main/resources/assets/minecraft/soar/logo.png" width="36" height="36" alt="ZyloshClient" />
+          <img src="../../src/main/resources/assets/minecraft/soar/logo.png" width="28" height="28" alt="ZyloshClient" />
         </div>
       </div>
 
       <div class="rail-tabs">
-        <button class="rail-tab active" data-tab="home" title="Home" aria-label="Home">
+        <div class="rail-indicator" id="rail-indicator"></div>
+        <button class="rail-tab active" data-tab="home" data-index="0" title="Home" aria-label="Home">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
             <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6h-5v6H4a1 1 0 0 1-1-1z"/>
           </svg>
         </button>
-        <button class="rail-tab" data-tab="settings" title="Settings" aria-label="Settings">
+        <button class="rail-tab" data-tab="settings" data-index="1" title="Settings" aria-label="Settings">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="3"/>
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
           </svg>
         </button>
-        <button class="rail-tab" data-tab="console" title="Console" aria-label="Console">
+        <button class="rail-tab" data-tab="console" data-index="2" title="Console" aria-label="Console">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
             <rect x="3" y="4" width="18" height="16" rx="2.5"/>
             <path d="m7.5 10 3 2.5-3 2.5M12.5 15h4"/>
@@ -86,12 +87,8 @@
               <div class="hero-title-row">
                 <h1>ZyloshClient</h1>
                 <span class="hero-ver" id="hero-ver">v1.0.0</span>
+                <span class="status-dot" id="status-dot" title="Ready"></span>
               </div>
-              <div class="status-pill">
-                <span class="status-dot" id="status-dot"></span>
-                <span id="status-summary">Ready • Minecraft 1.8.9 • 4 GB RAM</span>
-              </div>
-              <p class="hero-sub">Java 8 • Catppuccin Mocha • Offline-first</p>
             </div>
 
             <div class="hero-right">
@@ -104,7 +101,6 @@
                   <span id="hero-progress-label" class="hero-progress-label">Preparing...</span>
                 </div>
               </div>
-              <span class="release-chip" id="release-chip">Release 1.8.9</span>
             </div>
           </div>
         </div>
@@ -116,11 +112,11 @@
               <span class="card-tag" id="changelog-tag">v1.0.0</span>
             </div>
             <ul class="changelog-list">
-              <li><span class="changelog-dot"></span><span>Pride flag cosmetics (Non-Binary, Genderfluid, Aroace, Aromantic, Asexual, Bisexual)</span></li>
-              <li><span class="changelog-dot"></span><span>VSync disabled and framerate unlocked (260) by default</span></li>
-              <li><span class="changelog-dot"></span><span>Catppuccin Mocha ClickGUI &amp; HUD theme</span></li>
-              <li><span class="changelog-dot"></span><span>Offline-first startup with zero telemetry</span></li>
-              <li><span class="changelog-dot"></span><span>Persistent Microsoft auth &amp; JDK 8 auto-detect</span></li>
+              <li><span class="changelog-dot"></span><span>Added 6 Pride Flag capes (Non-Binary, Genderfluid, Aroace, Aromantic, Asexual, Bisexual)</span></li>
+              <li><span class="changelog-dot"></span><span>Redesigned Launcher with Catppuccin Mocha UI, persistent Microsoft auth, and extra launch options</span></li>
+              <li><span class="changelog-dot"></span><span>Catppuccin Mocha dark theme enabled by default (#11111B / #1E1E2E)</span></li>
+              <li><span class="changelog-dot"></span><span>Disabled VSync and unlocked default framerate cap (260 / Unlimited)</span></li>
+              <li><span class="changelog-dot"></span><span>Offline-first startup with zero external telemetry</span></li>
             </ul>
           </div>
 
@@ -151,9 +147,6 @@
                 <span>Resource Packs</span>
               </button>
             </div>
-            <div class="env-footer" id="env-footer">
-              Allocated RAM: 4 GB • Auto-detect JDK 8 • Directory: ~/.minecraft
-            </div>
           </div>
         </div>
       </section>
@@ -163,7 +156,7 @@
         <div class="bento-card settings-card">
           <div class="card-header">
             <h2>Launch Settings</h2>
-            <span class="card-tag">Minecraft 1.8.9</span>
+            <button id="btn-reset-settings" class="btn-inline" type="button">Reset defaults</button>
           </div>
 
           <div class="settings-grid">
@@ -191,6 +184,33 @@
             <div class="field">
               <label for="game-dir">Game Directory</label>
               <input id="game-dir" type="text" />
+            </div>
+
+            <div class="field">
+              <label for="win-width">Window Resolution</label>
+              <div class="res-row">
+                <input id="win-width" type="number" min="640" max="3840" step="1" placeholder="1280" aria-label="Window width" />
+                <span class="res-sep">×</span>
+                <input id="win-height" type="number" min="480" max="2160" step="1" placeholder="720" aria-label="Window height" />
+              </div>
+            </div>
+
+            <div class="toggles-col">
+              <label class="toggle-row">
+                <span>Launch in Fullscreen</span>
+                <input id="toggle-fullscreen" type="checkbox" class="toggle-input" />
+                <span class="toggle-track"></span>
+              </label>
+              <label class="toggle-row">
+                <span>Hide launcher while playing</span>
+                <input id="toggle-close-on-launch" type="checkbox" class="toggle-input" />
+                <span class="toggle-track"></span>
+              </label>
+              <label class="toggle-row">
+                <span>Auto-switch to Console on crash</span>
+                <input id="toggle-auto-console" type="checkbox" class="toggle-input" checked />
+                <span class="toggle-track"></span>
+              </label>
             </div>
           </div>
         </div>

@@ -1,6 +1,7 @@
 const $ = (id) => document.getElementById(id);
 
 const tabs = document.querySelectorAll(".rail-tab");
+const railIndicator = $("rail-indicator");
 const views = {
   home: $("view-home"),
   settings: $("view-settings"),
@@ -8,8 +9,6 @@ const views = {
 };
 
 const statusDot = $("status-dot");
-const statusSummary = $("status-summary");
-const envFooter = $("env-footer");
 const btnPlay = $("btn-play");
 const heroProgressWrap = $("hero-progress-wrap");
 const heroProgressLabel = $("hero-progress-label");
@@ -20,7 +19,13 @@ const ramValue = $("ram-value");
 const javaPath = $("java-path");
 const jvmArgs = $("jvm-args");
 const gameDir = $("game-dir");
+const winWidth = $("win-width");
+const winHeight = $("win-height");
+const toggleFullscreen = $("toggle-fullscreen");
+const toggleCloseOnLaunch = $("toggle-close-on-launch");
+const toggleAutoConsole = $("toggle-auto-console");
 const btnDetectJava = $("btn-detect-java");
+const btnResetSettings = $("btn-reset-settings");
 
 const consoleEl = $("console");
 const btnCopyLog = $("btn-copy-log");
@@ -46,13 +51,25 @@ const btnLogout = $("btn-logout");
 const offlineName = $("offline-name");
 const toastEl = $("toast");
 
-let currentStatus = "Ready";
 let toastTimer = null;
 
 function switchTab(tabName) {
-  tabs.forEach((t) => t.classList.toggle("active", t.dataset.tab === tabName));
+  tabs.forEach((t) => {
+    const isActive = t.dataset.tab === tabName;
+    t.classList.toggle("active", isActive);
+    if (isActive && railIndicator) {
+      const idx = Number(t.dataset.index || 0);
+      railIndicator.style.transform = `translateY(${idx * 50}px)`;
+    }
+  });
   Object.entries(views).forEach(([name, el]) => {
-    el.classList.toggle("active", name === tabName);
+    if (name === tabName) {
+      el.classList.remove("active");
+      void el.offsetWidth;
+      el.classList.add("active");
+    } else {
+      el.classList.remove("active");
+    }
   });
 }
 
@@ -67,25 +84,16 @@ function showToast(message) {
   toastTimer = setTimeout(() => toastEl.classList.remove("visible"), 2200);
 }
 
-function updateSummary() {
-  const ram = ramSlider.value;
-  statusSummary.textContent = `${currentStatus} • Minecraft 1.8.9 • ${ram} GB RAM`;
-  const javaLabel = javaPath.value.trim() ? "Custom JDK 8" : "Auto-detect JDK 8";
-  const dirLabel = gameDir.value.trim() || "~/.minecraft";
-  envFooter.textContent = `Allocated RAM: ${ram} GB • ${javaLabel} • Directory: ${dirLabel}`;
-}
-
 function setStatus(status) {
-  currentStatus = status;
   statusDot.classList.remove("busy", "error");
+  statusDot.title = status;
   if (status === "Running" || status === "Ready") {
-    // Keep green dot for Ready and Running
+    // Green dot
   } else if (status === "Error" || status === "Auth failed") {
     statusDot.classList.add("error");
   } else {
     statusDot.classList.add("busy");
   }
-  updateSummary();
 }
 
 function appendLog(line) {
@@ -122,14 +130,22 @@ function renderAccount(account) {
   }
 }
 
-function persistSettings() {
-  window.zylosh.saveSettings({
+function collectSettings() {
+  return {
     ramGb: Number(ramSlider.value),
     javaPath: javaPath.value,
     jvmArgs: jvmArgs.value,
     gameDir: gameDir.value,
-  });
-  updateSummary();
+    windowWidth: Number(winWidth.value) || 1280,
+    windowHeight: Number(winHeight.value) || 720,
+    fullscreen: toggleFullscreen.checked,
+    closeOnLaunch: toggleCloseOnLaunch.checked,
+    autoSwitchConsole: toggleAutoConsole.checked,
+  };
+}
+
+function persistSettings() {
+  window.zylosh.saveSettings(collectSettings());
 }
 
 $("btn-min").addEventListener("click", () => window.zylosh.minimize());
@@ -153,12 +169,24 @@ btnCopyLog.addEventListener("click", async () => {
 
 ramSlider.addEventListener("input", () => {
   ramValue.textContent = `${ramSlider.value} GB`;
-  updateSummary();
 });
-ramSlider.addEventListener("change", persistSettings);
-javaPath.addEventListener("change", persistSettings);
-jvmArgs.addEventListener("change", persistSettings);
-gameDir.addEventListener("change", persistSettings);
+[ramSlider, javaPath, jvmArgs, gameDir, winWidth, winHeight, toggleFullscreen, toggleCloseOnLaunch, toggleAutoConsole].forEach((el) => {
+  el.addEventListener("change", persistSettings);
+});
+
+btnResetSettings.addEventListener("click", () => {
+  ramSlider.value = 4;
+  ramValue.textContent = "4 GB";
+  javaPath.value = "";
+  jvmArgs.value = "";
+  winWidth.value = 1280;
+  winHeight.value = 720;
+  toggleFullscreen.checked = false;
+  toggleCloseOnLaunch.checked = false;
+  toggleAutoConsole.checked = true;
+  persistSettings();
+  showToast("Settings reset");
+});
 
 btnDetectJava.addEventListener("click", async () => {
   const found = await window.zylosh.detectJava8();
@@ -212,19 +240,14 @@ btnPlay.addEventListener("click", async () => {
   heroProgressLabel.textContent = "Preparing...";
   progressFill.style.width = "12%";
 
-  const res = await window.zylosh.launchGame({
-    ramGb: Number(ramSlider.value),
-    javaPath: javaPath.value,
-    jvmArgs: jvmArgs.value,
-    gameDir: gameDir.value,
-  });
+  const res = await window.zylosh.launchGame(collectSettings());
 
   if (!res.ok) {
     btnPlay.disabled = false;
     heroProgressWrap.classList.add("hidden");
     if (res.error && res.error.includes("sign in")) {
       accountModal.classList.remove("hidden");
-    } else {
+    } else if (toggleAutoConsole.checked) {
       switchTab("console");
     }
   }
@@ -241,7 +264,9 @@ window.zylosh.onStatus((status) => {
   } else if (status === "Error") {
     btnPlay.disabled = false;
     heroProgressWrap.classList.add("hidden");
-    switchTab("console");
+    if (toggleAutoConsole.checked) {
+      switchTab("console");
+    }
   } else if (status === "Running") {
     progressFill.style.width = "100%";
   }
@@ -260,8 +285,12 @@ window.zylosh.onProgress((data) => {
   javaPath.value = settings.javaPath || "";
   jvmArgs.value = settings.jvmArgs || "";
   gameDir.value = settings.gameDir || "";
+  winWidth.value = settings.windowWidth || 1280;
+  winHeight.value = settings.windowHeight || 720;
+  toggleFullscreen.checked = Boolean(settings.fullscreen);
+  toggleCloseOnLaunch.checked = Boolean(settings.closeOnLaunch);
+  toggleAutoConsole.checked = settings.autoSwitchConsole !== false;
   renderAccount(settings.account);
-  updateSummary();
 
   if (settings.account) {
     setStatus("Restoring session");

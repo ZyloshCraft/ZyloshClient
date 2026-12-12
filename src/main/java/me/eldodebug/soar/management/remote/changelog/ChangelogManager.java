@@ -24,10 +24,11 @@ public class ChangelogManager {
 	}
 	
 	private void loadChangelog() {
-		changelogs.add(new Changelog("ZyloshClient v1.0.0: full UI, logo, and metadata rebrand", ChangelogType.ADDED));
-		changelogs.add(new Changelog("New minimalist dark theme enabled by default (#11111B / #1E1E2E)", ChangelogType.ADDED));
-		changelogs.add(new Changelog("Offline mode: removed external network requests on startup", ChangelogType.FIXED));
+		changelogs.add(new Changelog("Added 6 Pride Flag capes (Non-Binary, Genderfluid, Aroace, Aromantic, Asexual, Bisexual)", ChangelogType.ADDED));
+		changelogs.add(new Changelog("Redesigned Launcher with Catppuccin Mocha UI, persistent Microsoft auth, and extra launch options", ChangelogType.ADDED));
+		changelogs.add(new Changelog("Catppuccin Mocha dark theme enabled by default (#11111B / #1E1E2E)", ChangelogType.ADDED));
 		changelogs.add(new Changelog("Disabled VSync and unlocked default framerate cap (260 / Unlimited)", ChangelogType.FIXED));
+		changelogs.add(new Changelog("Offline-first startup with zero external telemetry", ChangelogType.FIXED));
 	}
 
 	public CopyOnWriteArrayList<Changelog> getChangelogs() {
