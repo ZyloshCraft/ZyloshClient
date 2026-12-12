@@ -24,9 +24,10 @@ public class ChangelogManager {
 	}
 	
 	private void loadChangelog() {
-		changelogs.add(new Changelog("ZyloshClient v1.0.0 : rebranding complet de l'interface et des métadonnées", ChangelogType.ADDED));
-		changelogs.add(new Changelog("Nouveau thème sombre minimaliste par défaut (#11111B / #1E1E2E)", ChangelogType.ADDED));
-		changelogs.add(new Changelog("Mode hors-ligne : suppression des requêtes réseau externes au démarrage", ChangelogType.FIXED));
+		changelogs.add(new Changelog("ZyloshClient v1.0.0: full UI, logo, and metadata rebrand", ChangelogType.ADDED));
+		changelogs.add(new Changelog("New minimalist dark theme enabled by default (#11111B / #1E1E2E)", ChangelogType.ADDED));
+		changelogs.add(new Changelog("Offline mode: removed external network requests on startup", ChangelogType.FIXED));
+		changelogs.add(new Changelog("Disabled VSync and unlocked default framerate cap (260 / Unlimited)", ChangelogType.FIXED));
 	}
 
 	public CopyOnWriteArrayList<Changelog> getChangelogs() {

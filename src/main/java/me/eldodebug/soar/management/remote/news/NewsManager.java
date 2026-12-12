@@ -21,9 +21,9 @@ public class NewsManager {
 	
 	private void loadNews() {
 		news.add(new News(
-			"Bienvenue sur ZyloshClient",
-			"Client PvP 1.8.9 personnalisé",
-			"Profitez d'une interface sombre minimaliste, de mods PvP optimisés et d'un démarrage hors-ligne instantané sans télémétrie."
+			"Welcome to ZyloshClient",
+			"Custom 1.8.9 PvP Client",
+			"Enjoy a minimalist dark interface, optimized PvP mods, and instant offline startup with zero telemetry."
 		));
 	}
 

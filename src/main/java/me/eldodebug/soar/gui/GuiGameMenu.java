@@ -23,6 +23,7 @@ import java.awt.*;
 
 public class GuiGameMenu extends GuiScreen {
 
+    private static final net.minecraft.util.ResourceLocation ZYLOSH_LOGO = new net.minecraft.util.ResourceLocation("soar/logo.png");
     private Animation introAnimation;
     private final ScreenAnimation screenAnimation = new ScreenAnimation();
     private int x, y, width, height, centre, scaledWidth, scaledHeight;
@@ -82,7 +83,7 @@ public class GuiGameMenu extends GuiScreen {
         nvg.drawRoundedRect(x, y + offset, width , 22, 6, new Color(230, 230, 230, 80));
         float startX = (nvg.getTextWidth(s, 9.5F, Fonts.MEDIUM) + 14) /2;
         if (LegacyIcon.SOAR.equals(i)) {
-            nvg.drawImage(new net.minecraft.util.ResourceLocation("soar/logo.png"), centre - startX - 1F, y + offset + 5.5F, 11, 11);
+            nvg.drawImage(ZYLOSH_LOGO, centre - startX - 1F, y + offset + 5.5F, 11, 11);
         } else {
             nvg.drawText(i, centre - startX, y + offset + 6.5F, Color.WHITE, 9.5F, Fonts.LEGACYICON);
         }

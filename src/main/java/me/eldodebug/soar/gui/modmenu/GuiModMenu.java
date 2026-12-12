@@ -42,6 +42,7 @@ import net.minecraft.client.gui.ScaledResolution;
 
 public class GuiModMenu extends GuiScreen {
 
+	private static final net.minecraft.util.ResourceLocation ZYLOSH_LOGO = new net.minecraft.util.ResourceLocation("soar/logo.png");
 	private Animation introAnimation;
 	private int x, y, width, height;
 	
@@ -136,7 +137,7 @@ public class GuiModMenu extends GuiScreen {
 		}
 
 		nvg.drawGradientRoundedRect(x + 5, y + 7, 22, 22, 11, currentColor.getColor1(), currentColor.getColor2());
-		nvg.drawImage(new net.minecraft.util.ResourceLocation("soar/logo.png"), x + 7.5F, y + 9.5F, 17, 17);
+		nvg.drawImage(ZYLOSH_LOGO, x + 7.5F, y + 9.5F, 17, 17);
 		if(currentCategory.isShowTitle()) {
 			nvg.save();
 			nvg.translate(currentCategory.getTextAnimation().getValue() * 15, 0);

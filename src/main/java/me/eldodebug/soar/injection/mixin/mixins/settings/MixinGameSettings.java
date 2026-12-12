@@ -1,15 +1,40 @@
 package me.eldodebug.soar.injection.mixin.mixins.settings;
 
+import java.io.File;
+
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.settings.GameSettings;
 import net.minecraft.client.settings.KeyBinding;
 
 @Mixin(GameSettings.class)
 public class MixinGameSettings {
+
+    @Shadow
+    public int limitFramerate;
+
+    @Shadow
+    public boolean enableVsync;
+
+    @Inject(method = "<init>(Lnet/minecraft/client/Minecraft;Ljava/io/File;)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/settings/GameSettings;loadOptions()V"))
+    private void setDefaultFrameSettings(Minecraft mcIn, File optionsFile, CallbackInfo ci) {
+        this.enableVsync = false;
+        this.limitFramerate = 260;
+    }
+
+    @Inject(method = "<init>()V", at = @At("RETURN"))
+    private void setDefaultFrameSettingsNoArg(CallbackInfo ci) {
+        this.enableVsync = false;
+        this.limitFramerate = 260;
+    }
 
     @Overwrite
     public static boolean isKeyDown(KeyBinding key) {

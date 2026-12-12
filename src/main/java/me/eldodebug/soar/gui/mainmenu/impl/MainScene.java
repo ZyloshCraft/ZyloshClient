@@ -17,6 +17,7 @@ import net.minecraft.client.gui.ScaledResolution;
 
 public class MainScene extends MainMenuScene {
 
+	private static final net.minecraft.util.ResourceLocation ZYLOSH_LOGO = new net.minecraft.util.ResourceLocation("soar/logo.png");
 	public MainScene(GuiGlideMainMenu parent) {
 		super(parent);
 	}
@@ -43,7 +44,7 @@ public class MainScene extends MainMenuScene {
 		
 		float yPos = sr.getScaledHeight() / 2 - 22;
 		
-		nvg.drawImage(new net.minecraft.util.ResourceLocation("soar/logo.png"), sr.getScaledWidth() / 2F - 24F, sr.getScaledHeight() / 2F - 84F, 48, 48);
+		nvg.drawImage(ZYLOSH_LOGO, sr.getScaledWidth() / 2F - 24F, sr.getScaledHeight() / 2F - 84F, 48, 48);
 		
 		nvg.drawRoundedRect(sr.getScaledWidth() / 2 - (180 / 2), yPos, 180, 20, 4.5F, this.getBackgroundColor());
 		nvg.drawCenteredText(TranslateText.SINGLEPLAYER.getText(), sr.getScaledWidth() / 2, yPos + 6.5F, Color.WHITE, 9.5F, Fonts.REGULAR);
