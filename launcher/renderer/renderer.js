@@ -17,7 +17,9 @@ const releaseBadge = $("release-badge");
 
 function appendLog(line) {
   consoleEl.textContent += line.endsWith("\n") ? line : `${line}\n`;
-  consoleEl.scrollTop = consoleEl.scrollHeight;
+  requestAnimationFrame(() => {
+    consoleEl.scrollTop = consoleEl.scrollHeight;
+  });
 }
 
 function renderAccount(account) {

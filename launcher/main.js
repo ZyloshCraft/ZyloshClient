@@ -87,9 +87,11 @@ function downloadFile(url, dest) {
 
 function createWindow() {
   mainWindow = new BrowserWindow({
-    width: 920,
-    height: 580,
-    resizable: false,
+    width: 960,
+    height: 620,
+    minWidth: 720,
+    minHeight: 500,
+    resizable: true,
     frame: false,
     backgroundColor: "#11111B",
     icon: path.join(__dirname, "../src/main/resources/assets/minecraft/soar/osx.png"),
@@ -193,12 +195,13 @@ ipcMain.handle("launch-game", async (_, opts) => {
     }
 
     sendStatus("Preparing ZyloshClient...");
-    const clientDir = path.join(getDataRoot(), "client");
-    const targetJar = path.join(clientDir, "ZyloshClient.jar");
+    const customId = "ZyloshClient-1.8.9";
+    const clientLibDir = path.join(settings.gameDir, "libraries", "fr", "zylosh", "client", "ZyloshClient", "1.0.0");
+    const targetJar = path.join(clientLibDir, "ZyloshClient-1.0.0.jar");
     const devJar = path.join(__dirname, "../build/libs/ZyloshClient-1.0.0.jar");
 
+    fs.mkdirSync(clientLibDir, { recursive: true });
     if (fs.existsSync(devJar)) {
-      fs.mkdirSync(clientDir, { recursive: true });
       fs.copyFileSync(devJar, targetJar);
       sendLog(`[Launcher] Using local build: ${devJar}`);
     } else {
@@ -212,6 +215,45 @@ ipcMain.handle("launch-game", async (_, opts) => {
       await downloadFile(jarAsset.browser_download_url, targetJar);
     }
 
+    const lwPath = path.join(settings.gameDir, "libraries", "net", "minecraft", "launchwrapper", "1.12", "launchwrapper-1.12.jar");
+    if (!fs.existsSync(lwPath)) {
+      sendLog("[Launcher] Downloading launchwrapper-1.12.jar...");
+      await downloadFile("https://libraries.minecraft.net/net/minecraft/launchwrapper/1.12/launchwrapper-1.12.jar", lwPath);
+    }
+
+    const vanillaDir = path.join(settings.gameDir, "versions", "1.8.9");
+    const vanillaJsonPath = path.join(vanillaDir, "1.8.9.json");
+    const vanillaJarPath = path.join(vanillaDir, "1.8.9.jar");
+    if (!fs.existsSync(vanillaJsonPath)) {
+      sendLog("[Launcher] Fetching 1.8.9 version manifest...");
+      const manifest = await fetchJson("https://launchermeta.mojang.com/mc/game/version_manifest.json");
+      const v189 = (manifest.versions || []).find((v) => v.id === "1.8.9");
+      if (!v189) throw new Error("Minecraft 1.8.9 not found in Mojang version manifest.");
+      const vJson = await fetchJson(v189.url);
+      fs.mkdirSync(vanillaDir, { recursive: true });
+      fs.writeFileSync(vanillaJsonPath, JSON.stringify(vJson, null, 2), "utf8");
+    }
+
+    const customDir = path.join(settings.gameDir, "versions", customId);
+    const customJsonPath = path.join(customDir, `${customId}.json`);
+    const baseJson = JSON.parse(fs.readFileSync(vanillaJsonPath, "utf8"));
+    baseJson.id = "1.8.9";
+    baseJson.mainClass = "net.minecraft.launchwrapper.Launch";
+    baseJson.libraries = [
+      { name: "fr.zylosh.client:ZyloshClient:1.0.0" },
+      { name: "net.minecraft:launchwrapper:1.12" },
+      ...(baseJson.libraries || []),
+    ];
+    fs.mkdirSync(customDir, { recursive: true });
+    fs.writeFileSync(customJsonPath, JSON.stringify(baseJson, null, 2), "utf8");
+
+    if (!fs.existsSync(vanillaJarPath)) {
+      if (baseJson.downloads?.client?.url) {
+        sendLog("[Launcher] Downloading Minecraft 1.8.9 client.jar...");
+        await downloadFile(baseJson.downloads.client.url, vanillaJarPath);
+      }
+    }
+
     sendStatus("Launching Minecraft 1.8.9...");
     const launcher = new Client();
     const launchOpts = {
@@ -220,14 +262,15 @@ ipcMain.handle("launch-game", async (_, opts) => {
       version: {
         number: "1.8.9",
         type: "release",
+        custom: customId,
       },
       memory: {
         max: `${settings.ramGb || 4}G`,
         min: "1G",
       },
-      customArgs: ["-cp", targetJar, "--tweakClass", TWEAK_CLASS],
+      customLaunchArgs: ["--tweakClass", TWEAK_CLASS],
       overrides: {
-        mainClass: "net.minecraft.launchwrapper.Launch",
+        minecraftJar: vanillaJarPath,
       },
     };
 
