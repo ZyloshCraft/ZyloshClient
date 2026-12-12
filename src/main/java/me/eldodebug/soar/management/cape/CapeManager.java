@@ -45,6 +45,7 @@ public class CapeManager {
 		add("Aroace", "flag/aroace-sample.png", "flag/aroace.png", CapeCategory.FLAG);
 		add("Aromantic", "flag/aromantic-sample.png", "flag/aromantic.png", CapeCategory.FLAG);
 		add("Asexual", "flag/asexual-sample.png", "flag/asexual.png", CapeCategory.FLAG);
+		add("Bisexual", "flag/bisexual-sample.png", "flag/bisexual.png", CapeCategory.FLAG);
 		add("Canada", "flag/canada-sample.png", "flag/canada.png", CapeCategory.FLAG);
 		add("commonwealth", "flag/commonwealth-sample.png", "flag/commonwealth.png", CapeCategory.FLAG);
 		add("England", "flag/england-sample.png", "flag/england.png", CapeCategory.FLAG);
