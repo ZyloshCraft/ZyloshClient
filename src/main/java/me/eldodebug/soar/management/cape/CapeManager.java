@@ -42,11 +42,15 @@ public class CapeManager {
 		add("Minecon 2015", "minecon/2015-sample.png", "minecon/2015.png", CapeCategory.MINECON);
 		add("Minecon 2016", "minecon/2016-sample.png", "minecon/2016.png", CapeCategory.MINECON);
 
+		add("Aroace", "flag/aroace-sample.png", "flag/aroace.png", CapeCategory.FLAG);
+		add("Aromantic", "flag/aromantic-sample.png", "flag/aromantic.png", CapeCategory.FLAG);
+		add("Asexual", "flag/asexual-sample.png", "flag/asexual.png", CapeCategory.FLAG);
 		add("Canada", "flag/canada-sample.png", "flag/canada.png", CapeCategory.FLAG);
 		add("commonwealth", "flag/commonwealth-sample.png", "flag/commonwealth.png", CapeCategory.FLAG);
 		add("England", "flag/england-sample.png", "flag/england.png", CapeCategory.FLAG);
 		add("Europe", "flag/europe-sample.png", "flag/europe.png", CapeCategory.FLAG);
 		add("France", "flag/france-sample.png", "flag/france.png", CapeCategory.FLAG);
+		add("Genderfluid", "flag/genderfluid-sample.png", "flag/genderfluid.png", CapeCategory.FLAG);
 		add("Germany", "flag/germany-sample.png", "flag/germany.png", CapeCategory.FLAG);
 		add("India", "flag/india-sample.png", "flag/india.png", CapeCategory.FLAG);
 		add("Indonesia", "flag/indonesia-sample.png", "flag/indonesia.png", CapeCategory.FLAG);
@@ -55,6 +59,7 @@ public class CapeManager {
 		add("Korea", "flag/korean-sample.png", "flag/korean.png", CapeCategory.FLAG);
 		add("LGBT", "flag/lgbt-sample.png", "flag/lgbt.png", CapeCategory.FLAG);
 		add("NATO", "flag/nato-sample.png", "flag/nato.png", CapeCategory.FLAG);
+		add("Non-Binary", "flag/nonbinary-sample.png", "flag/nonbinary.png", CapeCategory.FLAG);
 		add("Scotland", "flag/scotland-sample.png", "flag/scotland.png", CapeCategory.FLAG);
 		add("Trans", "flag/trans-sample.png", "flag/trans.png", CapeCategory.FLAG);
 		add("Ukraine", "flag/ukraine-sample.png", "flag/ukraine.png", CapeCategory.FLAG);
