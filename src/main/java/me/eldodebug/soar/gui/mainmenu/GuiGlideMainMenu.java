@@ -169,7 +169,7 @@ public class GuiGlideMainMenu extends GuiScreen {
 			}
 			
 			nvg.drawRect(0, 0, sr.getScaledWidth(), sr.getScaledHeight(), new Color(0, 0, 0, fadeBackgroundAnimation != null ? (int) (255 - (fadeBackgroundAnimation.getValue() * 255)) : 255));
-			nvg.drawCenteredText(LegacyIcon.SOAR, sr.getScaledWidth() / 2, (sr.getScaledHeight() / 2) - (nvg.getTextHeight(LegacyIcon.SOAR, 130, Fonts.LEGACYICON) / 2) - 1, new Color(255, 255, 255, (int) (255 - (fadeIconAnimation.getValue() * 255))), 130, Fonts.LEGACYICON);
+			nvg.drawCenteredText("Z", sr.getScaledWidth() / 2, (sr.getScaledHeight() / 2) - (nvg.getTextHeight("Z", 110, Fonts.SEMIBOLD) / 2) - 1, new Color(255, 255, 255, (int) (255 - (fadeIconAnimation.getValue() * 255))), 110, Fonts.SEMIBOLD);
 		}
 	}
 	

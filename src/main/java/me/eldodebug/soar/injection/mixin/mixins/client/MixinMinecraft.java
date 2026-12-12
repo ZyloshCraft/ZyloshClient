@@ -1,5 +1,9 @@
 package me.eldodebug.soar.injection.mixin.mixins.client;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.ByteBuffer;
+
 import eu.shoroa.contrib.render.ShBlur;
 import me.eldodebug.soar.utils.MacOSUtils;
 import net.minecraft.util.Util;
@@ -112,6 +116,11 @@ public abstract class MixinMinecraft implements IMixinMinecraft {
 	
 	@Shadow
 	public abstract void updateDisplay();
+
+	@Shadow
+	private ByteBuffer readImageToBuffer(InputStream imageStream) throws IOException {
+		return null;
+	}
 	
 	@Shadow 
 	public EntityRenderer entityRenderer;
@@ -348,7 +357,18 @@ public abstract class MixinMinecraft implements IMixinMinecraft {
 		if(Util.getOSType() == Util.EnumOS.OSX) {
 			MacOSUtils.setDockIcon("/assets/minecraft/soar/osx.png");
 			c.cancel();
+			return;
 		}
+		try (InputStream icon16 = MixinMinecraft.class.getResourceAsStream("/assets/minecraft/soar/icon_16.png");
+			 InputStream icon32 = MixinMinecraft.class.getResourceAsStream("/assets/minecraft/soar/icon_32.png")) {
+			if (icon16 != null && icon32 != null) {
+				Display.setIcon(new ByteBuffer[] {
+					this.readImageToBuffer(icon16),
+					this.readImageToBuffer(icon32)
+				});
+				c.cancel();
+			}
+		} catch (Exception ignored) {}
 	}
     
     @Redirect(method = "loadWorld(Lnet/minecraft/client/multiplayer/WorldClient;Ljava/lang/String;)V", at = @At(value = "INVOKE", target = "Ljava/lang/System;gc()V"))

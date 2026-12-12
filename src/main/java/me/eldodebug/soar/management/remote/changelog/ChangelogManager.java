@@ -20,11 +20,13 @@ public class ChangelogManager {
 	private CopyOnWriteArrayList<Changelog> changelogs = new CopyOnWriteArrayList<Changelog>();
 
 	public ChangelogManager() {
-		// Offline mode: external changelog endpoint disabled.
+		loadChangelog();
 	}
 	
 	private void loadChangelog() {
-		// Intentionally left empty to avoid external HTTP requests.
+		changelogs.add(new Changelog("ZyloshClient v1.0.0 : rebranding complet de l'interface et des métadonnées", ChangelogType.ADDED));
+		changelogs.add(new Changelog("Nouveau thème sombre minimaliste par défaut (#11111B / #1E1E2E)", ChangelogType.ADDED));
+		changelogs.add(new Changelog("Mode hors-ligne : suppression des requêtes réseau externes au démarrage", ChangelogType.FIXED));
 	}
 
 	public CopyOnWriteArrayList<Changelog> getChangelogs() {
