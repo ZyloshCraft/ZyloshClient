@@ -620,10 +620,15 @@ ipcMain.handle("launch-game", async (_, opts) => {
     const customId = "ZyloshClient-1.8.9";
     const clientLibDir = path.join(settings.gameDir, "libraries", "fr", "zylosh", "client", "ZyloshClient", "1.0.0");
     const targetJar = path.join(clientLibDir, "ZyloshClient-1.0.0.jar");
-    const devJar = path.join(__dirname, "../build/libs/ZyloshClient-1.0.0.jar");
+    const libsDir = path.join(__dirname, "../build/libs");
+    let devJar = null;
+    if (fs.existsSync(libsDir)) {
+      const jars = fs.readdirSync(libsDir).filter((f) => /^ZyloshClient-.*\.jar$/i.test(f));
+      if (jars.length > 0) devJar = path.join(libsDir, jars[0]);
+    }
 
     fs.mkdirSync(clientLibDir, { recursive: true });
-    if (fs.existsSync(devJar)) {
+    if (devJar && fs.existsSync(devJar)) {
       fs.copyFileSync(devJar, targetJar);
       sendLog(`[Launcher] Using local build: ${devJar}`);
       emitProgress(25, "Using local build...");
