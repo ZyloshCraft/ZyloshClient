@@ -9,7 +9,7 @@
   <header class="titlebar">
     <div class="titlebar-left">
       <span class="titlebar-brand">ZyloshClient</span>
-      <span class="titlebar-ver" id="release-badge">v1.0.5</span>
+      <span class="titlebar-ver" id="release-badge">v1.0.6</span>
     </div>
     <div class="window-controls">
       <button id="btn-min" class="win-btn" title="Minimize" aria-label="Minimize">
@@ -109,7 +109,7 @@
             <div class="hero-left">
               <div class="hero-title-row">
                 <h1>ZyloshClient</h1>
-                <span class="hero-ver" id="hero-ver">v1.0.5</span>
+                <span class="hero-ver" id="hero-ver">v1.0.6</span>
                 <span class="status-dot" id="status-dot" title="Ready"></span>
               </div>
               <div class="hero-playtime">
@@ -142,14 +142,14 @@
           <div class="bento-card">
             <div class="card-header">
               <h2>What's New</h2>
-              <span class="card-tag" id="changelog-tag">v1.0.5</span>
+              <span class="card-tag" id="changelog-tag">v1.0.6</span>
             </div>
             <ul class="changelog-list">
+              <li><span class="changelog-dot"></span><span>Redesigned Settings page with clean Runtime, Display &amp; Maintenance grouping</span></li>
               <li><span class="changelog-dot"></span><span>Drag &amp; Drop Resource Pack installer (.zip), delete &amp; Disable All controls</span></li>
               <li><span class="changelog-dot"></span><span>Screenshots Gallery tab with lightbox preview, clipboard copy &amp; delete</span></li>
               <li><span class="changelog-dot"></span><span>Console Crash Diagnosis banner with one-click fix suggestions</span></li>
               <li><span class="changelog-dot"></span><span>Accent Theme picker (Lavender, Blue, Pink, Green) &amp; full .zip Backup Export/Import</span></li>
-              <li><span class="changelog-dot"></span><span>Anchored Account Popover sliding out from the avatar head</span></li>
             </ul>
           </div>
 
@@ -242,98 +242,117 @@
       <section id="view-settings" class="view">
         <div class="bento-card settings-card">
           <div class="card-header">
-            <h2>Launch Settings</h2>
-            <div class="console-actions">
-              <button id="btn-export-backup" class="btn-inline" type="button">Export Backup</button>
-              <button id="btn-import-backup" class="btn-inline" type="button">Import Backup</button>
-              <button id="btn-clear-cache" class="btn-inline" type="button">Clear cache</button>
-              <button id="btn-reset-settings" class="btn-inline" type="button">Reset defaults</button>
+            <h2>Settings</h2>
+            <span class="settings-subtitle">Minecraft 1.8.9 runtime &amp; launcher preferences</span>
+          </div>
+
+          <div class="settings-section">
+            <div class="settings-section-title">Runtime &amp; Java</div>
+            <div class="settings-grid">
+              <div class="field">
+                <div class="field-row">
+                  <label for="ram-slider">Allocated RAM</label>
+                  <span id="ram-value" class="mono-accent">4 GB</span>
+                </div>
+                <input id="ram-slider" type="range" min="2" max="12" step="1" value="4" />
+              </div>
+
+              <div class="field">
+                <div class="field-row">
+                  <label for="java-path">Java 8 Path</label>
+                  <button id="btn-detect-java" class="btn-quiet" type="button">Auto-detect JDK 8</button>
+                </div>
+                <input id="java-path" type="text" placeholder="Auto-detect JDK 8" />
+              </div>
+
+              <div class="field">
+                <div class="field-row">
+                  <label for="jvm-args">JVM Arguments</label>
+                  <div class="preset-pills">
+                    <button class="pill-btn" type="button" data-jvm="">Default</button>
+                    <button class="pill-btn" type="button" data-jvm="-XX:+UseG1GC -XX:+UnlockExperimentalVMOptions -XX:G1NewSizePercent=20">G1GC</button>
+                  </div>
+                </div>
+                <input id="jvm-args" type="text" placeholder="-XX:+UseG1GC" />
+              </div>
+
+              <div class="field">
+                <label for="game-dir">Game Directory</label>
+                <input id="game-dir" type="text" />
+              </div>
             </div>
           </div>
 
-          <div class="settings-grid">
-            <div class="field">
-              <div class="field-row">
-                <label for="ram-slider">Allocated RAM</label>
-                <span id="ram-value" class="mono-accent">4 GB</span>
-              </div>
-              <input id="ram-slider" type="range" min="2" max="12" step="1" value="4" />
-            </div>
+          <div class="settings-section">
+            <div class="settings-section-title">Display &amp; Behavior</div>
+            <div class="settings-grid">
+              <div class="settings-col-stack">
+                <div class="field">
+                  <div class="field-row">
+                    <label for="win-width">Window Resolution</label>
+                    <div class="preset-pills">
+                      <button class="pill-btn" type="button" data-res="854x480">480p</button>
+                      <button class="pill-btn" type="button" data-res="1280x720">720p</button>
+                      <button class="pill-btn" type="button" data-res="1920x1080">1080p</button>
+                    </div>
+                  </div>
+                  <div class="res-row">
+                    <input id="win-width" type="number" min="640" max="3840" step="1" placeholder="1280" aria-label="Window width" />
+                    <span class="res-sep">×</span>
+                    <input id="win-height" type="number" min="480" max="2160" step="1" placeholder="720" aria-label="Window height" />
+                  </div>
+                </div>
 
-            <div class="field">
-              <div class="field-row">
-                <label for="java-path">Java 8 Path</label>
-                <button id="btn-detect-java" class="btn-inline" type="button">Auto-detect JDK 8</button>
-              </div>
-              <input id="java-path" type="text" placeholder="Auto-detect JDK 8" />
-            </div>
-
-            <div class="field">
-              <div class="field-row">
-                <label for="jvm-args">JVM Arguments</label>
-                <div class="preset-pills">
-                  <button class="pill-btn" type="button" data-jvm="">Default</button>
-                  <button class="pill-btn" type="button" data-jvm="-XX:+UseG1GC -XX:+UnlockExperimentalVMOptions -XX:G1NewSizePercent=20">G1GC</button>
+                <div class="accent-picker-wrap">
+                  <span class="update-bar-title">Accent Theme</span>
+                  <div class="accent-swatches" id="accent-swatches">
+                    <button type="button" class="accent-swatch active" data-accent="#B4BEFE" title="Lavender" style="--swatch:#B4BEFE"></button>
+                    <button type="button" class="accent-swatch" data-accent="#89B4FA" title="Blue" style="--swatch:#89B4FA"></button>
+                    <button type="button" class="accent-swatch" data-accent="#F5C2E7" title="Pink" style="--swatch:#F5C2E7"></button>
+                    <button type="button" class="accent-swatch" data-accent="#A6E3A1" title="Green" style="--swatch:#A6E3A1"></button>
+                  </div>
                 </div>
               </div>
-              <input id="jvm-args" type="text" placeholder="-XX:+UseG1GC" />
-            </div>
 
-            <div class="field">
-              <label for="game-dir">Game Directory</label>
-              <input id="game-dir" type="text" />
-            </div>
-
-            <div class="field">
-              <div class="field-row">
-                <label for="win-width">Window Resolution</label>
-                <div class="preset-pills">
-                  <button class="pill-btn" type="button" data-res="854x480">480p</button>
-                  <button class="pill-btn" type="button" data-res="1280x720">720p</button>
-                  <button class="pill-btn" type="button" data-res="1920x1080">1080p</button>
-                </div>
+              <div class="toggles-panel">
+                <label class="toggle-row">
+                  <span>Auto-check updates on startup</span>
+                  <input id="toggle-auto-updates" type="checkbox" class="toggle-input" checked />
+                  <span class="toggle-track"></span>
+                </label>
+                <label class="toggle-row">
+                  <span>Launch in Fullscreen</span>
+                  <input id="toggle-fullscreen" type="checkbox" class="toggle-input" />
+                  <span class="toggle-track"></span>
+                </label>
+                <label class="toggle-row">
+                  <span>Hide launcher while playing</span>
+                  <input id="toggle-close-on-launch" type="checkbox" class="toggle-input" />
+                  <span class="toggle-track"></span>
+                </label>
+                <label class="toggle-row">
+                  <span>Auto-switch to Console on crash</span>
+                  <input id="toggle-auto-console" type="checkbox" class="toggle-input" checked />
+                  <span class="toggle-track"></span>
+                </label>
               </div>
-              <div class="res-row">
-                <input id="win-width" type="number" min="640" max="3840" step="1" placeholder="1280" aria-label="Window width" />
-                <span class="res-sep">×</span>
-                <input id="win-height" type="number" min="480" max="2160" step="1" placeholder="720" aria-label="Window height" />
-              </div>
-            </div>
-
-            <div class="toggles-col">
-              <label class="toggle-row">
-                <span>Auto-check updates on startup</span>
-                <input id="toggle-auto-updates" type="checkbox" class="toggle-input" checked />
-                <span class="toggle-track"></span>
-              </label>
-              <label class="toggle-row">
-                <span>Launch in Fullscreen</span>
-                <input id="toggle-fullscreen" type="checkbox" class="toggle-input" />
-                <span class="toggle-track"></span>
-              </label>
-              <label class="toggle-row">
-                <span>Hide launcher while playing</span>
-                <input id="toggle-close-on-launch" type="checkbox" class="toggle-input" />
-                <span class="toggle-track"></span>
-              </label>
-              <label class="toggle-row">
-                <span>Auto-switch to Console on crash</span>
-                <input id="toggle-auto-console" type="checkbox" class="toggle-input" checked />
-                <span class="toggle-track"></span>
-              </label>
             </div>
           </div>
 
           <div class="settings-footer-row">
-            <div class="accent-picker-wrap">
-              <span class="update-bar-title">Accent Theme</span>
-              <div class="accent-swatches" id="accent-swatches">
-                <button type="button" class="accent-swatch active" data-accent="#B4BEFE" title="Lavender" style="--swatch:#B4BEFE"></button>
-                <button type="button" class="accent-swatch" data-accent="#89B4FA" title="Blue" style="--swatch:#89B4FA"></button>
-                <button type="button" class="accent-swatch" data-accent="#F5C2E7" title="Pink" style="--swatch:#F5C2E7"></button>
-                <button type="button" class="accent-swatch" data-accent="#A6E3A1" title="Green" style="--swatch:#A6E3A1"></button>
+            <div class="settings-action-bar">
+              <div class="update-bar-left">
+                <span class="update-bar-title">Data &amp; Maintenance</span>
+                <span class="update-bar-sub">Profiles, capes &amp; launcher cache</span>
+              </div>
+              <div class="settings-btn-group">
+                <button id="btn-export-backup" class="btn-quiet" type="button">Export</button>
+                <button id="btn-import-backup" class="btn-quiet" type="button">Import</button>
+                <button id="btn-clear-cache" class="btn-quiet" type="button">Clear cache</button>
+                <button id="btn-reset-settings" class="btn-quiet" type="button">Reset</button>
               </div>
             </div>
+
             <div class="settings-update-bar">
               <div class="update-bar-left">
                 <span class="update-bar-title">Client Updates</span>

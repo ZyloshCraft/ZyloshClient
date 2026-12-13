@@ -993,7 +993,7 @@ window.zylosh.onPlaytimeUpdated((ms) => {
   const settings = await window.zylosh.getSettings();
   applyAccentColor(settings.accentColor || "#B4BEFE");
   heroPlaytimeVal.textContent = formatPlaytime(settings.totalPlaytimeMs || 0);
-  const activeTag = settings.installedTag || "v1.0.5";
+  const activeTag = settings.installedTag || "v1.0.6";
   releaseBadge.textContent = activeTag;
   heroVer.textContent = activeTag;
   changelogTag.textContent = activeTag;
@@ -1024,6 +1024,6 @@ window.zylosh.onPlaytimeUpdated((ms) => {
   if (toggleAutoUpdates.checked) {
     await checkForUpdates(true);
   } else {
-    settingsUpdateStatus.textContent = `Auto-check disabled (${settings.installedTag || "v1.0.5"})`;
+    settingsUpdateStatus.textContent = `Auto-check disabled (${settings.installedTag || "v1.0.6"})`;
   }
 })();
