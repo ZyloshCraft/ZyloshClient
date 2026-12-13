@@ -24,6 +24,7 @@ public class ChangelogManager {
 	}
 	
 	private void loadChangelog() {
+		changelogs.add(new Changelog("v1.0.5: Launcher Drag & Drop Packs, Screenshots gallery, Crash Diagnosis, Accent Theme & .zip Backup", ChangelogType.ADDED));
 		changelogs.add(new Changelog("v1.0.4: Anchored Account Popover sliding out from the avatar head", ChangelogType.ADDED));
 		changelogs.add(new Changelog("v1.0.3: Resource Packs § color parsing, pack.png icons, search & Enabled/All filter", ChangelogType.ADDED));
 		changelogs.add(new Changelog("v1.0.3: Launcher total playtime tracker, sidebar hover tooltips & expandable rail", ChangelogType.ADDED));

@@ -1360,3 +1360,228 @@ input[type="range"] {
     align-items: flex-start;
   }
 }
+
+/* Resource Packs Drag & Drop + Delete */
+.packs-drop-card {
+  position: relative;
+}
+
+.packs-drop-overlay {
+  position: absolute;
+  inset: 10px;
+  border-radius: 12px;
+  border: 2px dashed var(--accent);
+  background-color: rgba(17, 17, 27, 0.86);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+  z-index: 15;
+  pointer-events: none;
+  animation: viewFade 140ms ease both;
+}
+
+.pack-delete-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: color 140ms ease, background-color 140ms ease, border-color 140ms ease;
+}
+
+.pack-delete-btn:hover {
+  color: var(--danger);
+  background-color: rgba(243, 139, 168, 0.1);
+  border-color: rgba(243, 139, 168, 0.3);
+}
+
+/* Screenshots Gallery & Lightbox */
+.shots-card {
+  height: 100%;
+  min-height: 0;
+}
+
+.shots-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 10px;
+  overflow-y: auto;
+  padding-right: 4px;
+  flex: 1;
+}
+
+.shots-grid::-webkit-scrollbar {
+  width: 6px;
+}
+
+.shots-grid::-webkit-scrollbar-thumb {
+  background: rgba(205, 214, 244, 0.14);
+  border-radius: 8px;
+}
+
+.shot-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background-color: var(--bg-canvas);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 6px;
+  cursor: pointer;
+  transition: border-color 150ms ease, transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.shot-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+
+.shot-thumb {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 6px;
+  object-fit: cover;
+  background-color: var(--bg-card);
+  display: block;
+}
+
+.shot-name {
+  font-size: 11px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0 2px;
+}
+
+.lightbox-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(17, 17, 27, 0.82);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 60;
+  animation: fadeInBackdrop 150ms ease;
+}
+
+.lightbox-card {
+  max-width: 86vw;
+  max-height: 86vh;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+  animation: viewEnterDown 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.lightbox-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.shot-lightbox-title {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.lightbox-img {
+  max-width: 82vw;
+  max-height: 74vh;
+  border-radius: 8px;
+  object-fit: contain;
+  display: block;
+}
+
+/* Settings Accent Picker & Footer */
+.settings-footer-row {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.accent-picker-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background-color: var(--bg-canvas);
+}
+
+.accent-swatches {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.accent-swatch {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background-color: var(--swatch);
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: transform 150ms ease, box-shadow 150ms ease;
+}
+
+.accent-swatch:hover {
+  transform: scale(1.12);
+}
+
+.accent-swatch.active {
+  box-shadow: 0 0 0 2px var(--bg-canvas), 0 0 0 4px var(--swatch);
+}
+
+.settings-footer-row .settings-update-bar {
+  flex: 1;
+  min-width: 240px;
+}
+
+/* Console Crash Diagnosis Banner */
+.crash-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(243, 139, 168, 0.35);
+  background-color: rgba(243, 139, 168, 0.08);
+  animation: viewFade 180ms ease both;
+}
+
+.crash-banner-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.crash-banner-info strong {
+  font-size: 12.5px;
+  color: var(--danger);
+}
+
+.crash-banner-info span {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}

@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, shell, safeStorage } = require("electron");
+const { app, BrowserWindow, ipcMain, shell, safeStorage, dialog, clipboard, nativeImage } = require("electron");
 const path = require("path");
 const fs = require("fs");
 const https = require("https");
@@ -62,6 +62,7 @@ function loadSettings() {
     autoCheckUpdates: true,
     installedTag: `v${app.getVersion()}`,
     totalPlaytimeMs: 0,
+    accentColor: "#B4BEFE",
     accounts: [],
     activeAccountKey: null,
   };
@@ -582,6 +583,272 @@ ipcMain.handle("toggle-resource-pack", (_, customGameDir, packName) => {
   }
   setOptionsResourcePacks(optionsPath, active);
   return active;
+});
+
+ipcMain.handle("install-resource-packs", (_, customGameDir, filePaths) => {
+  const settings = loadSettings();
+  const baseDir = (customGameDir || settings.gameDir || path.join(app.getPath("appData"), ".minecraft")).trim();
+  const rpDir = path.join(baseDir, "resourcepacks");
+  fs.mkdirSync(rpDir, { recursive: true });
+  let added = 0;
+  for (const src of filePaths || []) {
+    if (typeof src !== "string" || !src.toLowerCase().endsWith(".zip") || !fs.existsSync(src)) continue;
+    const dest = path.join(rpDir, path.basename(src));
+    fs.copyFileSync(src, dest);
+    added++;
+  }
+  return { ok: true, added };
+});
+
+ipcMain.handle("delete-resource-pack", (_, customGameDir, packName) => {
+  const settings = loadSettings();
+  const baseDir = (customGameDir || settings.gameDir || path.join(app.getPath("appData"), ".minecraft")).trim();
+  const optionsPath = path.join(baseDir, "options.txt");
+  const active = getOptionsResourcePacks(optionsPath).filter((p) => p !== packName);
+  setOptionsResourcePacks(optionsPath, active);
+  const target = path.join(baseDir, "resourcepacks", path.basename(packName));
+  if (fs.existsSync(target)) {
+    fs.rmSync(target, { recursive: true, force: true });
+  }
+  return { ok: true };
+});
+
+ipcMain.handle("disable-all-packs", (_, customGameDir) => {
+  const settings = loadSettings();
+  const baseDir = (customGameDir || settings.gameDir || path.join(app.getPath("appData"), ".minecraft")).trim();
+  setOptionsResourcePacks(path.join(baseDir, "options.txt"), []);
+  return { ok: true };
+});
+
+ipcMain.handle("list-screenshots", (_, customGameDir) => {
+  const settings = loadSettings();
+  const baseDir = (customGameDir || settings.gameDir || path.join(app.getPath("appData"), ".minecraft")).trim();
+  const shotsDir = path.join(baseDir, "screenshots");
+  if (!fs.existsSync(shotsDir)) return { ok: true, screenshots: [] };
+  const files = fs
+    .readdirSync(shotsDir)
+    .filter((f) => /\.(png|jpe?g)$/i.test(f))
+    .map((f) => {
+      const fullPath = path.join(shotsDir, f);
+      const stat = fs.statSync(fullPath);
+      return { name: f, path: fullPath, mtimeMs: stat.mtimeMs };
+    })
+    .sort((a, b) => b.mtimeMs - a.mtimeMs)
+    .slice(0, 60);
+
+  const screenshots = files.map((f) => {
+    let thumbUrl = "";
+    try {
+      const img = nativeImage.createFromPath(f.path);
+      if (!img.isEmpty()) {
+        thumbUrl = img.resize({ width: 420 }).toDataURL();
+      }
+    } catch (_) {}
+    return { ...f, thumbUrl };
+  });
+  return { ok: true, screenshots };
+});
+
+ipcMain.handle("read-screenshot-full", (_, filePath) => {
+  try {
+    if (!filePath || !fs.existsSync(filePath)) return { ok: false };
+    const ext = path.extname(filePath).toLowerCase() === ".png" ? "png" : "jpeg";
+    return { ok: true, dataUrl: `data:image/${ext};base64,${fs.readFileSync(filePath).toString("base64")}` };
+  } catch (err) {
+    return { ok: false, error: err.message };
+  }
+});
+
+ipcMain.handle("copy-screenshot", (_, filePath) => {
+  try {
+    if (!filePath || !fs.existsSync(filePath)) return { ok: false, error: "File not found" };
+    clipboard.writeImage(nativeImage.createFromPath(filePath));
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err.message };
+  }
+});
+
+ipcMain.handle("delete-screenshot", (_, filePath) => {
+  try {
+    if (filePath && fs.existsSync(filePath)) fs.unlinkSync(filePath);
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err.message };
+  }
+});
+
+function crc32(buf) {
+  let crc = 0xffffffff;
+  for (let i = 0; i < buf.length; i++) {
+    crc ^= buf[i];
+    for (let j = 0; j < 8; j++) {
+      crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+    }
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+function createZipBuffer(entries) {
+  const localParts = [];
+  const centralParts = [];
+  let offset = 0;
+  for (const { name, data } of entries) {
+    const nameBuf = Buffer.from(name.replace(/\\/g, "/"), "utf8");
+    const crc = crc32(data);
+    const compressed = zlib.deflateRawSync(data);
+    const local = Buffer.alloc(30 + nameBuf.length);
+    local.writeUInt32LE(0x04034b50, 0);
+    local.writeUInt16LE(20, 4);
+    local.writeUInt16LE(0, 6);
+    local.writeUInt16LE(8, 8);
+    local.writeUInt16LE(0, 10);
+    local.writeUInt16LE(0, 12);
+    local.writeUInt32LE(crc, 14);
+    local.writeUInt32LE(compressed.length, 18);
+    local.writeUInt32LE(data.length, 22);
+    local.writeUInt16LE(nameBuf.length, 26);
+    local.writeUInt16LE(0, 28);
+    nameBuf.copy(local, 30);
+    localParts.push(local, compressed);
+
+    const central = Buffer.alloc(46 + nameBuf.length);
+    central.writeUInt32LE(0x02014b50, 0);
+    central.writeUInt16LE(20, 4);
+    central.writeUInt16LE(20, 6);
+    central.writeUInt16LE(0, 8);
+    central.writeUInt16LE(8, 10);
+    central.writeUInt16LE(0, 12);
+    central.writeUInt16LE(0, 14);
+    central.writeUInt32LE(crc, 16);
+    central.writeUInt32LE(compressed.length, 20);
+    central.writeUInt32LE(data.length, 24);
+    central.writeUInt16LE(nameBuf.length, 28);
+    central.writeUInt16LE(0, 30);
+    central.writeUInt16LE(0, 32);
+    central.writeUInt16LE(0, 34);
+    central.writeUInt16LE(0, 36);
+    central.writeUInt32LE(0, 38);
+    central.writeUInt32LE(offset, 42);
+    nameBuf.copy(central, 46);
+    centralParts.push(central);
+    offset += local.length + compressed.length;
+  }
+  const cdBuf = Buffer.concat(centralParts);
+  const eocd = Buffer.alloc(22);
+  eocd.writeUInt32LE(0x06054b50, 0);
+  eocd.writeUInt16LE(0, 4);
+  eocd.writeUInt16LE(0, 6);
+  eocd.writeUInt16LE(entries.length, 8);
+  eocd.writeUInt16LE(entries.length, 10);
+  eocd.writeUInt32LE(cdBuf.length, 12);
+  eocd.writeUInt32LE(offset, 16);
+  eocd.writeUInt16LE(0, 20);
+  return Buffer.concat([...localParts, cdBuf, eocd]);
+}
+
+function collectFilesRecursive(dir, relPrefix, out) {
+  if (!fs.existsSync(dir)) return;
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    const rel = `${relPrefix}/${entry.name}`;
+    if (entry.isDirectory()) {
+      collectFilesRecursive(full, rel, out);
+    } else {
+      out.push({ name: rel, data: fs.readFileSync(full) });
+    }
+  }
+}
+
+ipcMain.handle("export-backup", async (_, customGameDir) => {
+  try {
+    const settings = loadSettings();
+    const baseDir = (customGameDir || settings.gameDir || path.join(app.getPath("appData"), ".minecraft")).trim();
+    const stamp = new Date().toISOString().slice(0, 10);
+    const res = await dialog.showSaveDialog(mainWindow, {
+      title: "Export ZyloshClient Backup",
+      defaultPath: path.join(app.getPath("desktop"), `ZyloshClient-Backup-${stamp}.zip`),
+      filters: [{ name: "ZIP Archive", extensions: ["zip"] }],
+    });
+    if (res.canceled || !res.filePath) return { ok: false, canceled: true };
+
+    const entries = [];
+    collectFilesRecursive(path.join(baseDir, "zyloshclient", "profile"), "zyloshclient/profile", entries);
+    collectFilesRecursive(path.join(baseDir, "zyloshclient", "capes"), "zyloshclient/capes", entries);
+    for (const cfg of ["options.txt", "optionsof.txt"]) {
+      const p = path.join(baseDir, cfg);
+      if (fs.existsSync(p)) entries.push({ name: cfg, data: fs.readFileSync(p) });
+    }
+    if (entries.length === 0) return { ok: false, error: "Nothing to export in .minecraft" };
+    fs.writeFileSync(res.filePath, createZipBuffer(entries));
+    return { ok: true, filePath: res.filePath, count: entries.length };
+  } catch (err) {
+    return { ok: false, error: err.message };
+  }
+});
+
+ipcMain.handle("import-backup", async (_, customGameDir) => {
+  try {
+    const settings = loadSettings();
+    const baseDir = (customGameDir || settings.gameDir || path.join(app.getPath("appData"), ".minecraft")).trim();
+    const res = await dialog.showOpenDialog(mainWindow, {
+      title: "Import ZyloshClient Backup",
+      filters: [{ name: "ZIP Archive", extensions: ["zip"] }],
+      properties: ["openFile"],
+    });
+    if (res.canceled || !res.filePaths || !res.filePaths[0]) return { ok: false, canceled: true };
+
+    const buf = fs.readFileSync(res.filePaths[0]);
+    const minEocd = Math.max(0, buf.length - 65557);
+    let eocdOffset = -1;
+    for (let i = buf.length - 22; i >= minEocd; i--) {
+      if (buf.readUInt32LE(i) === 0x06054b50) {
+        eocdOffset = i;
+        break;
+      }
+    }
+    if (eocdOffset < 0) return { ok: false, error: "Invalid ZIP archive" };
+
+    const totalEntries = buf.readUInt16LE(eocdOffset + 10);
+    let cdOffset = buf.readUInt32LE(eocdOffset + 16);
+    let restored = 0;
+
+    for (let i = 0; i < totalEntries && cdOffset + 46 <= buf.length; i++) {
+      if (buf.readUInt32LE(cdOffset) !== 0x02014b50) break;
+      const compression = buf.readUInt16LE(cdOffset + 10);
+      const compressedSize = buf.readUInt32LE(cdOffset + 20);
+      const nameLen = buf.readUInt16LE(cdOffset + 28);
+      const extraLen = buf.readUInt16LE(cdOffset + 30);
+      const commentLen = buf.readUInt16LE(cdOffset + 32);
+      const localHeaderOffset = buf.readUInt32LE(cdOffset + 42);
+      const rawName = buf.toString("utf8", cdOffset + 46, cdOffset + 46 + nameLen).replace(/\\/g, "/");
+      cdOffset += 46 + nameLen + extraLen + commentLen;
+
+      if (rawName.endsWith("/") || rawName.includes("..")) continue;
+      const allowed =
+        rawName.startsWith("zyloshclient/") ||
+        rawName === "options.txt" ||
+        rawName === "optionsof.txt";
+      if (!allowed || localHeaderOffset + 30 > buf.length) continue;
+      if (buf.readUInt32LE(localHeaderOffset) !== 0x04034b50) continue;
+
+      const lNameLen = buf.readUInt16LE(localHeaderOffset + 26);
+      const lExtraLen = buf.readUInt16LE(localHeaderOffset + 28);
+      const dataStart = localHeaderOffset + 30 + lNameLen + lExtraLen;
+      const slice = buf.subarray(dataStart, dataStart + compressedSize);
+      const out = compression === 0 ? slice : compression === 8 ? zlib.inflateRawSync(slice) : null;
+      if (!out) continue;
+
+      const destPath = path.resolve(baseDir, rawName);
+      if (!destPath.startsWith(path.resolve(baseDir))) continue;
+      fs.mkdirSync(path.dirname(destPath), { recursive: true });
+      fs.writeFileSync(destPath, out);
+      restored++;
+    }
+    return { ok: true, count: restored };
+  } catch (err) {
+    return { ok: false, error: err.message };
+  }
 });
 
 ipcMain.handle("activate-profile", (_, customGameDir, fileName) => {

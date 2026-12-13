@@ -74,8 +74,8 @@ public class Glide {
 	
 	public Glide() {
 		name = "ZyloshClient";
-		version = "1.0.4";
-		verIdentifier = 1004;
+		version = "1.0.5";
+		verIdentifier = 1005;
 	}
 	
 	public void start() {

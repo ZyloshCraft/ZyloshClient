@@ -7,6 +7,7 @@ const railIndicator = $("rail-indicator");
 const views = {
   home: $("view-home"),
   library: $("view-library"),
+  screenshots: $("view-screenshots"),
   settings: $("view-settings"),
   console: $("view-console"),
 };
@@ -19,9 +20,30 @@ const heroProgressLabel = $("hero-progress-label");
 const progressFill = $("progress-fill");
 
 const packsList = $("packs-list");
+const packsCard = $("packs-card");
+const packsDropOverlay = $("packs-drop-overlay");
+const btnDisableAllPacks = $("btn-disable-all-packs");
 const packsSearch = $("packs-search");
 const packsFilterBtns = document.querySelectorAll("[data-pack-filter]");
 const profilesList = $("profiles-list");
+
+const screenshotsGrid = $("screenshots-grid");
+const btnRefreshShots = $("btn-refresh-shots");
+const btnOpenShotsFolder = $("btn-open-shots-folder");
+const shotLightbox = $("shot-lightbox");
+const shotLightboxTitle = $("shot-lightbox-title");
+const shotLightboxImg = $("shot-lightbox-img");
+const btnShotCopy = $("btn-shot-copy");
+const btnShotDelete = $("btn-shot-delete");
+const btnShotClose = $("btn-shot-close");
+
+const accentSwatches = document.querySelectorAll(".accent-swatch");
+const btnExportBackup = $("btn-export-backup");
+const btnImportBackup = $("btn-import-backup");
+const crashBanner = $("crash-banner");
+const crashBannerTitle = $("crash-banner-title");
+const crashBannerDesc = $("crash-banner-desc");
+const btnCrashAction = $("btn-crash-action");
 const btnRefreshLib = $("btn-refresh-lib");
 const btnCheckUpdates = $("btn-check-updates");
 const libUpdateBox = $("lib-update-progress");
@@ -100,6 +122,8 @@ function switchTab(tabName) {
   });
   if (tabName === "library") {
     refreshLibrary();
+  } else if (tabName === "screenshots") {
+    refreshScreenshots();
   }
 }
 
@@ -365,6 +389,21 @@ function renderPacks() {
     info.appendChild(title);
     info.appendChild(sub);
 
+    const actionsWrap = document.createElement("div");
+    actionsWrap.className = "lib-row-actions";
+
+    const delBtn = document.createElement("button");
+    delBtn.className = "pack-delete-btn";
+    delBtn.type = "button";
+    delBtn.title = "Delete pack";
+    delBtn.innerHTML =
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2m-1 0v14a1 1 0 0 1-1 1H10a1 1 0 0 1-1-1V6"/></svg>';
+    delBtn.addEventListener("click", async () => {
+      await window.zylosh.deleteResourcePack(gameDir.value, pack.name);
+      showToast("Resource pack deleted");
+      refreshLibrary();
+    });
+
     const label = document.createElement("label");
     label.className = "toggle-row";
     const input = document.createElement("input");
@@ -384,8 +423,10 @@ function renderPacks() {
     label.appendChild(input);
     label.appendChild(track);
 
+    actionsWrap.appendChild(delBtn);
+    actionsWrap.appendChild(label);
     row.appendChild(info);
-    row.appendChild(label);
+    row.appendChild(actionsWrap);
     packsList.appendChild(row);
   }
 }
@@ -459,6 +500,7 @@ function collectSettings() {
     closeOnLaunch: toggleCloseOnLaunch.checked,
     autoSwitchConsole: toggleAutoConsole.checked,
     autoCheckUpdates: toggleAutoUpdates.checked,
+    accentColor: currentAccentColor,
   };
 }
 
@@ -505,13 +547,216 @@ btnCloseModal.addEventListener("click", closeAccountPopover);
 accountModal.addEventListener("click", (e) => {
   if (e.target === accountModal) closeAccountPopover();
 });
+let currentAccentColor = "#B4BEFE";
+let activeLightboxShot = null;
+let crashActionHandler = null;
+
+function applyAccentColor(hex) {
+  const palette = {
+    "#B4BEFE": { hover: "#C6CEFF", soft: "rgba(180, 190, 254, 0.14)" },
+    "#89B4FA": { hover: "#A3C6FF", soft: "rgba(137, 180, 250, 0.14)" },
+    "#F5C2E7": { hover: "#F8D3EE", soft: "rgba(245, 194, 231, 0.14)" },
+    "#A6E3A1": { hover: "#BCEBB8", soft: "rgba(166, 227, 161, 0.14)" },
+  };
+  const chosen = palette[hex] ? hex : "#B4BEFE";
+  currentAccentColor = chosen;
+  document.documentElement.style.setProperty("--accent", chosen);
+  document.documentElement.style.setProperty("--accent-hover", palette[chosen].hover);
+  document.documentElement.style.setProperty("--accent-soft", palette[chosen].soft);
+  accentSwatches.forEach((sw) => {
+    sw.classList.toggle("active", sw.dataset.accent === chosen);
+  });
+}
+
+accentSwatches.forEach((sw) => {
+  sw.addEventListener("click", () => {
+    applyAccentColor(sw.dataset.accent);
+    persistSettings();
+    showToast(`Accent set to ${sw.title}`);
+  });
+});
+
+btnExportBackup.addEventListener("click", async () => {
+  const res = await window.zylosh.exportBackup(gameDir.value);
+  if (res.ok) showToast(`Backup exported (${res.count} files)`);
+  else if (!res.canceled) showToast(res.error || "Backup export failed");
+});
+
+btnImportBackup.addEventListener("click", async () => {
+  const res = await window.zylosh.importBackup(gameDir.value);
+  if (res.ok) {
+    showToast(`Backup restored (${res.count} files)`);
+    refreshLibrary();
+  } else if (!res.canceled) {
+    showToast(res.error || "Backup import failed");
+  }
+});
+
+btnDisableAllPacks.addEventListener("click", async () => {
+  await window.zylosh.disableAllPacks(gameDir.value);
+  showToast("All resource packs disabled");
+  refreshLibrary();
+});
+
+let dragCounter = 0;
+packsCard.addEventListener("dragenter", (e) => {
+  e.preventDefault();
+  dragCounter++;
+  packsDropOverlay.classList.remove("hidden");
+});
+packsCard.addEventListener("dragover", (e) => {
+  e.preventDefault();
+});
+packsCard.addEventListener("dragleave", () => {
+  dragCounter = Math.max(0, dragCounter - 1);
+  if (dragCounter === 0) packsDropOverlay.classList.add("hidden");
+});
+packsCard.addEventListener("drop", async (e) => {
+  e.preventDefault();
+  dragCounter = 0;
+  packsDropOverlay.classList.add("hidden");
+  const files = Array.from(e.dataTransfer?.files || [])
+    .map((f) => window.zylosh.getFilePath(f))
+    .filter((p) => p && p.toLowerCase().endsWith(".zip"));
+  if (files.length === 0) {
+    showToast("Drop .zip resource pack files");
+    return;
+  }
+  const res = await window.zylosh.installResourcePacks(gameDir.value, files);
+  if (res.ok && res.added > 0) {
+    showToast(`Installed ${res.added} resource pack(s)`);
+    refreshLibrary();
+  }
+});
+
+async function refreshScreenshots() {
+  const res = await window.zylosh.listScreenshots(gameDir.value);
+  screenshotsGrid.innerHTML = "";
+  const shots = res.screenshots || [];
+  if (shots.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "lib-empty";
+    empty.textContent = "No screenshots found in .minecraft/screenshots";
+    screenshotsGrid.appendChild(empty);
+    return;
+  }
+  for (const shot of shots) {
+    const card = document.createElement("div");
+    card.className = "shot-card";
+    const img = document.createElement("img");
+    img.className = "shot-thumb";
+    img.src = shot.thumbUrl;
+    img.alt = shot.name;
+    const name = document.createElement("div");
+    name.className = "shot-name";
+    name.textContent = shot.name;
+    card.appendChild(img);
+    card.appendChild(name);
+    card.addEventListener("click", async () => {
+      activeLightboxShot = shot;
+      shotLightboxTitle.textContent = shot.name;
+      shotLightboxImg.src = shot.thumbUrl;
+      shotLightbox.classList.remove("hidden");
+      const full = await window.zylosh.readScreenshotFull(shot.path);
+      if (full.ok && full.dataUrl && activeLightboxShot === shot) {
+        shotLightboxImg.src = full.dataUrl;
+      }
+    });
+    screenshotsGrid.appendChild(card);
+  }
+}
+
+btnRefreshShots.addEventListener("click", refreshScreenshots);
+btnOpenShotsFolder.addEventListener("click", () => window.zylosh.openFolder("screenshots", gameDir.value));
+btnShotClose.addEventListener("click", () => {
+  shotLightbox.classList.add("hidden");
+  activeLightboxShot = null;
+});
+shotLightbox.addEventListener("click", (e) => {
+  if (e.target === shotLightbox) {
+    shotLightbox.classList.add("hidden");
+    activeLightboxShot = null;
+  }
+});
+btnShotCopy.addEventListener("click", async () => {
+  if (!activeLightboxShot) return;
+  const res = await window.zylosh.copyScreenshot(activeLightboxShot.path);
+  showToast(res.ok ? "Screenshot copied to clipboard" : (res.error || "Copy failed"));
+});
+btnShotDelete.addEventListener("click", async () => {
+  if (!activeLightboxShot) return;
+  await window.zylosh.deleteScreenshot(activeLightboxShot.path);
+  shotLightbox.classList.add("hidden");
+  activeLightboxShot = null;
+  showToast("Screenshot deleted");
+  refreshScreenshots();
+});
+
+function diagnoseCrash() {
+  const joined = logLines.join("\n");
+  let title = "Minecraft exited unexpectedly";
+  let desc = "Check the console output below for details.";
+  let actionLabel = "";
+  crashActionHandler = null;
+
+  if (/OutOfMemoryError|Java heap space/i.test(joined)) {
+    title = "Out of Memory (RAM)";
+    desc = "Increase Allocated RAM in Settings (e.g. 4–6 GB).";
+    actionLabel = "Open Settings";
+    crashActionHandler = () => switchTab("settings");
+  } else if (/UnsupportedClassVersionError|Unsupported major\.minor version/i.test(joined)) {
+    title = "Incompatible Java Version";
+    desc = "Minecraft 1.8.9 requires Java 8 (JDK/JRE 8).";
+    actionLabel = "Open Settings";
+    crashActionHandler = () => switchTab("settings");
+  } else if (/NoClassDefFoundError|ClassNotFoundException/i.test(joined)) {
+    title = "Missing Library / Corrupted Cache";
+    desc = "Clear the client cache in Settings and relaunch.";
+    actionLabel = "Clear cache";
+    crashActionHandler = async () => {
+      await window.zylosh.clearClientCache(gameDir.value);
+      showToast("Client cache cleared");
+    };
+  } else if (/MixinApplyError|InvalidInjectionException/i.test(joined)) {
+    title = "Mixin Injection Error";
+    desc = "A Mixin patch failed to apply. Try Clear cache or check logs.";
+    actionLabel = "Clear cache";
+    crashActionHandler = async () => {
+      await window.zylosh.clearClientCache(gameDir.value);
+      showToast("Client cache cleared");
+    };
+  } else if (/EXCEPTION_ACCESS_VIOLATION|nvoglv64|atio6axx|ig75icd64/i.test(joined)) {
+    title = "Graphics / OpenGL Crash";
+    desc = "Update your GPU drivers or disable VBOs in Minecraft video settings.";
+  }
+
+  crashBannerTitle.textContent = title;
+  crashBannerDesc.textContent = desc;
+  if (actionLabel && crashActionHandler) {
+    btnCrashAction.textContent = actionLabel;
+    btnCrashAction.classList.remove("hidden");
+  } else {
+    btnCrashAction.classList.add("hidden");
+  }
+  crashBanner.classList.remove("hidden");
+}
+
+btnCrashAction.addEventListener("click", () => {
+  if (crashActionHandler) crashActionHandler();
+});
+
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") closeAccountPopover();
+  if (e.key === "Escape") {
+    closeAccountPopover();
+    shotLightbox.classList.add("hidden");
+    activeLightboxShot = null;
+  }
 });
 
 btnClearLog.addEventListener("click", () => {
   logLines = [];
   consoleEl.textContent = "";
+  crashBanner.classList.add("hidden");
 });
 btnCopyLog.addEventListener("click", async () => {
   if (!consoleEl.textContent.trim()) return;
@@ -690,6 +935,7 @@ btnRailLogout.addEventListener("click", async () => {
 
 btnPlay.addEventListener("click", async () => {
   btnPlay.disabled = true;
+  crashBanner.classList.add("hidden");
   heroProgressWrap.classList.remove("hidden");
   heroProgressLabel.textContent = "Preparing...";
   progressFill.style.width = "10%";
@@ -700,9 +946,10 @@ btnPlay.addEventListener("click", async () => {
     btnPlay.disabled = false;
     heroProgressWrap.classList.add("hidden");
     if (res.error && res.error.includes("sign in")) {
-      accountModal.classList.remove("hidden");
-    } else if (toggleAutoConsole.checked) {
-      switchTab("console");
+      openAccountPopover();
+    } else {
+      diagnoseCrash();
+      if (toggleAutoConsole.checked) switchTab("console");
     }
   }
 });
@@ -718,6 +965,7 @@ window.zylosh.onStatus((status) => {
   } else if (status === "Error") {
     btnPlay.disabled = false;
     heroProgressWrap.classList.add("hidden");
+    diagnoseCrash();
     if (toggleAutoConsole.checked) {
       switchTab("console");
     }
@@ -743,8 +991,9 @@ window.zylosh.onPlaytimeUpdated((ms) => {
 
 (async function init() {
   const settings = await window.zylosh.getSettings();
+  applyAccentColor(settings.accentColor || "#B4BEFE");
   heroPlaytimeVal.textContent = formatPlaytime(settings.totalPlaytimeMs || 0);
-  const activeTag = settings.installedTag || "v1.0.4";
+  const activeTag = settings.installedTag || "v1.0.5";
   releaseBadge.textContent = activeTag;
   heroVer.textContent = activeTag;
   changelogTag.textContent = activeTag;
@@ -775,6 +1024,6 @@ window.zylosh.onPlaytimeUpdated((ms) => {
   if (toggleAutoUpdates.checked) {
     await checkForUpdates(true);
   } else {
-    settingsUpdateStatus.textContent = `Auto-check disabled (${settings.installedTag || "v1.0.4"})`;
+    settingsUpdateStatus.textContent = `Auto-check disabled (${settings.installedTag || "v1.0.5"})`;
   }
 })();

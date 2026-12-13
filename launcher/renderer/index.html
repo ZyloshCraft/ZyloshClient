@@ -9,7 +9,7 @@
   <header class="titlebar">
     <div class="titlebar-left">
       <span class="titlebar-brand">ZyloshClient</span>
-      <span class="titlebar-ver" id="release-badge">v1.0.4</span>
+      <span class="titlebar-ver" id="release-badge">v1.0.5</span>
     </div>
     <div class="window-controls">
       <button id="btn-min" class="win-btn" title="Minimize" aria-label="Minimize">
@@ -58,14 +58,22 @@
           </svg>
           <span class="rail-label">Packs &amp; Profiles</span>
         </button>
-        <button class="rail-tab" data-tab="settings" data-index="2" data-tooltip="Settings" aria-label="Settings">
+        <button class="rail-tab" data-tab="screenshots" data-index="2" data-tooltip="Screenshots" aria-label="Screenshots">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="5" width="18" height="14" rx="2.5"/>
+            <circle cx="9" cy="10.5" r="1.5"/>
+            <path d="m21 16-5-5-6 6"/>
+          </svg>
+          <span class="rail-label">Screenshots</span>
+        </button>
+        <button class="rail-tab" data-tab="settings" data-index="3" data-tooltip="Settings" aria-label="Settings">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="3"/>
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
           </svg>
           <span class="rail-label">Settings</span>
         </button>
-        <button class="rail-tab" data-tab="console" data-index="3" data-tooltip="Console" aria-label="Console">
+        <button class="rail-tab" data-tab="console" data-index="4" data-tooltip="Console" aria-label="Console">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
             <rect x="3" y="4" width="18" height="16" rx="2.5"/>
             <path d="m7.5 10 3 2.5-3 2.5M12.5 15h4"/>
@@ -101,7 +109,7 @@
             <div class="hero-left">
               <div class="hero-title-row">
                 <h1>ZyloshClient</h1>
-                <span class="hero-ver" id="hero-ver">v1.0.4</span>
+                <span class="hero-ver" id="hero-ver">v1.0.5</span>
                 <span class="status-dot" id="status-dot" title="Ready"></span>
               </div>
               <div class="hero-playtime">
@@ -134,14 +142,14 @@
           <div class="bento-card">
             <div class="card-header">
               <h2>What's New</h2>
-              <span class="card-tag" id="changelog-tag">v1.0.4</span>
+              <span class="card-tag" id="changelog-tag">v1.0.5</span>
             </div>
             <ul class="changelog-list">
-              <li><span class="changelog-dot"></span><span>Anchored Account Popover sliding out from the avatar head with smooth animation</span></li>
-              <li><span class="changelog-dot"></span><span>Resource Packs: § color parsing, extracted pack.png icons, search &amp; Enabled/All filter</span></li>
-              <li><span class="changelog-dot"></span><span>Added total Playtime tracker on the Home view</span></li>
-              <li><span class="changelog-dot"></span><span>Added hover tooltips &amp; expandable sidebar toggle on the navigation rail</span></li>
-              <li><span class="changelog-dot"></span><span>Automatic launcher .exe self-update &amp; installer launch from GitHub Releases</span></li>
+              <li><span class="changelog-dot"></span><span>Drag &amp; Drop Resource Pack installer (.zip), delete &amp; Disable All controls</span></li>
+              <li><span class="changelog-dot"></span><span>Screenshots Gallery tab with lightbox preview, clipboard copy &amp; delete</span></li>
+              <li><span class="changelog-dot"></span><span>Console Crash Diagnosis banner with one-click fix suggestions</span></li>
+              <li><span class="changelog-dot"></span><span>Accent Theme picker (Lavender, Blue, Pink, Green) &amp; full .zip Backup Export/Import</span></li>
+              <li><span class="changelog-dot"></span><span>Anchored Account Popover sliding out from the avatar head</span></li>
             </ul>
           </div>
 
@@ -179,10 +187,13 @@
       <!-- LIBRARY VIEW (RESOURCE PACKS, PROFILES & UPDATES) -->
       <section id="view-library" class="view">
         <div class="bento-grid">
-          <div class="bento-card">
+          <div class="bento-card packs-drop-card" id="packs-card">
             <div class="card-header">
               <h2>Resource Packs</h2>
-              <button id="btn-refresh-lib" class="btn-inline" type="button">Refresh</button>
+              <div class="console-actions">
+                <button id="btn-disable-all-packs" class="btn-inline" type="button">Disable all</button>
+                <button id="btn-refresh-lib" class="btn-inline" type="button">Refresh</button>
+              </div>
             </div>
             <div class="packs-toolbar">
               <input id="packs-search" class="packs-search" type="search" placeholder="Search resource packs..." />
@@ -192,6 +203,9 @@
               </div>
             </div>
             <div id="packs-list" class="lib-list"></div>
+            <div id="packs-drop-overlay" class="packs-drop-overlay hidden">
+              <span>Drop .zip resource packs here to install</span>
+            </div>
           </div>
 
           <div class="bento-card">
@@ -210,12 +224,28 @@
         </div>
       </section>
 
+      <!-- SCREENSHOTS VIEW -->
+      <section id="view-screenshots" class="view">
+        <div class="bento-card shots-card">
+          <div class="card-header">
+            <h2>Screenshots</h2>
+            <div class="console-actions">
+              <button id="btn-open-shots-folder" class="btn-inline" type="button">Open folder</button>
+              <button id="btn-refresh-shots" class="btn-inline" type="button">Refresh</button>
+            </div>
+          </div>
+          <div id="screenshots-grid" class="shots-grid"></div>
+        </div>
+      </section>
+
       <!-- SETTINGS VIEW -->
       <section id="view-settings" class="view">
         <div class="bento-card settings-card">
           <div class="card-header">
             <h2>Launch Settings</h2>
             <div class="console-actions">
+              <button id="btn-export-backup" class="btn-inline" type="button">Export Backup</button>
+              <button id="btn-import-backup" class="btn-inline" type="button">Import Backup</button>
               <button id="btn-clear-cache" class="btn-inline" type="button">Clear cache</button>
               <button id="btn-reset-settings" class="btn-inline" type="button">Reset defaults</button>
             </div>
@@ -294,12 +324,23 @@
             </div>
           </div>
 
-          <div class="settings-update-bar">
-            <div class="update-bar-left">
-              <span class="update-bar-title">Client Updates</span>
-              <span id="settings-update-status" class="update-bar-sub">Checking...</span>
+          <div class="settings-footer-row">
+            <div class="accent-picker-wrap">
+              <span class="update-bar-title">Accent Theme</span>
+              <div class="accent-swatches" id="accent-swatches">
+                <button type="button" class="accent-swatch active" data-accent="#B4BEFE" title="Lavender" style="--swatch:#B4BEFE"></button>
+                <button type="button" class="accent-swatch" data-accent="#89B4FA" title="Blue" style="--swatch:#89B4FA"></button>
+                <button type="button" class="accent-swatch" data-accent="#F5C2E7" title="Pink" style="--swatch:#F5C2E7"></button>
+                <button type="button" class="accent-swatch" data-accent="#A6E3A1" title="Green" style="--swatch:#A6E3A1"></button>
+              </div>
             </div>
-            <button id="btn-settings-check-updates" class="btn-update-action" type="button">Check updates</button>
+            <div class="settings-update-bar">
+              <div class="update-bar-left">
+                <span class="update-bar-title">Client Updates</span>
+                <span id="settings-update-status" class="update-bar-sub">Checking...</span>
+              </div>
+              <button id="btn-settings-check-updates" class="btn-update-action" type="button">Check updates</button>
+            </div>
           </div>
         </div>
       </section>
@@ -314,10 +355,36 @@
               <button id="btn-clear-log" class="btn-inline" type="button">Clear</button>
             </div>
           </div>
+          <div id="crash-banner" class="crash-banner hidden">
+            <div class="crash-banner-info">
+              <strong id="crash-banner-title">Crash detected</strong>
+              <span id="crash-banner-desc"></span>
+            </div>
+            <button id="btn-crash-action" class="btn-inline hidden" type="button"></button>
+          </div>
           <pre id="console" class="console"></pre>
         </div>
       </section>
     </main>
+  </div>
+
+  <!-- SCREENSHOT LIGHTBOX -->
+  <div id="shot-lightbox" class="lightbox-backdrop hidden">
+    <div class="lightbox-card">
+      <div class="lightbox-header">
+        <span id="shot-lightbox-title" class="shot-lightbox-title"></span>
+        <div class="console-actions">
+          <button id="btn-shot-copy" class="btn-inline" type="button">Copy</button>
+          <button id="btn-shot-delete" class="btn-inline danger" type="button">Delete</button>
+          <button id="btn-shot-close" class="win-btn" type="button" aria-label="Close">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+              <path d="M18 6 6 18M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <img id="shot-lightbox-img" class="lightbox-img" alt="" />
+    </div>
   </div>
 
   <!-- MULTI-ACCOUNT MODAL -->

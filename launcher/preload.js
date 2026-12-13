@@ -1,4 +1,4 @@
-const { contextBridge, ipcRenderer } = require("electron");
+const { contextBridge, ipcRenderer, webUtils } = require("electron");
 
 contextBridge.exposeInMainWorld("zylosh", {
   minimize: () => ipcRenderer.send("window-minimize"),
@@ -16,6 +16,22 @@ contextBridge.exposeInMainWorld("zylosh", {
   openFolder: (kind, gameDir) => ipcRenderer.invoke("open-folder", kind, gameDir),
   listLibrary: (gameDir) => ipcRenderer.invoke("list-library", gameDir),
   toggleResourcePack: (gameDir, packName) => ipcRenderer.invoke("toggle-resource-pack", gameDir, packName),
+  installResourcePacks: (gameDir, filePaths) => ipcRenderer.invoke("install-resource-packs", gameDir, filePaths),
+  getFilePath: (file) => {
+    try {
+      return webUtils && webUtils.getPathForFile ? webUtils.getPathForFile(file) : file.path;
+    } catch (_) {
+      return file.path;
+    }
+  },
+  deleteResourcePack: (gameDir, packName) => ipcRenderer.invoke("delete-resource-pack", gameDir, packName),
+  disableAllPacks: (gameDir) => ipcRenderer.invoke("disable-all-packs", gameDir),
+  listScreenshots: (gameDir) => ipcRenderer.invoke("list-screenshots", gameDir),
+  readScreenshotFull: (filePath) => ipcRenderer.invoke("read-screenshot-full", filePath),
+  copyScreenshot: (filePath) => ipcRenderer.invoke("copy-screenshot", filePath),
+  deleteScreenshot: (filePath) => ipcRenderer.invoke("delete-screenshot", filePath),
+  exportBackup: (gameDir) => ipcRenderer.invoke("export-backup", gameDir),
+  importBackup: (gameDir) => ipcRenderer.invoke("import-backup", gameDir),
   activateProfile: (gameDir, fileName) => ipcRenderer.invoke("activate-profile", gameDir, fileName),
   deleteProfile: (gameDir, fileName) => ipcRenderer.invoke("delete-profile", gameDir, fileName),
   checkRelease: () => ipcRenderer.invoke("check-release"),
