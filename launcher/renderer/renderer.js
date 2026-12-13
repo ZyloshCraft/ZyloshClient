@@ -470,10 +470,43 @@ $("btn-min").addEventListener("click", () => window.zylosh.minimize());
 $("btn-max").addEventListener("click", () => window.zylosh.maximize());
 $("btn-close").addEventListener("click", () => window.zylosh.close());
 
-btnAccountModal.addEventListener("click", () => accountModal.classList.remove("hidden"));
-btnCloseModal.addEventListener("click", () => accountModal.classList.add("hidden"));
+const accountPopoverCard = accountModal.querySelector(".modal-card");
+let popoverCloseTimer = null;
+
+function openAccountPopover() {
+  if (popoverCloseTimer) {
+    clearTimeout(popoverCloseTimer);
+    popoverCloseTimer = null;
+  }
+  const rect = btnAccountModal.getBoundingClientRect();
+  accountPopoverCard.style.left = `${Math.round(rect.right + 12)}px`;
+  accountPopoverCard.style.bottom = `${Math.max(12, Math.round(window.innerHeight - rect.bottom))}px`;
+  accountModal.classList.remove("closing", "hidden");
+}
+
+function closeAccountPopover() {
+  if (accountModal.classList.contains("hidden") || accountModal.classList.contains("closing")) return;
+  accountModal.classList.add("closing");
+  popoverCloseTimer = setTimeout(() => {
+    accountModal.classList.add("hidden");
+    accountModal.classList.remove("closing");
+    popoverCloseTimer = null;
+  }, 150);
+}
+
+btnAccountModal.addEventListener("click", () => {
+  if (accountModal.classList.contains("hidden")) {
+    openAccountPopover();
+  } else {
+    closeAccountPopover();
+  }
+});
+btnCloseModal.addEventListener("click", closeAccountPopover);
 accountModal.addEventListener("click", (e) => {
-  if (e.target === accountModal) accountModal.classList.add("hidden");
+  if (e.target === accountModal) closeAccountPopover();
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") closeAccountPopover();
 });
 
 btnClearLog.addEventListener("click", () => {
@@ -711,7 +744,7 @@ window.zylosh.onPlaytimeUpdated((ms) => {
 (async function init() {
   const settings = await window.zylosh.getSettings();
   heroPlaytimeVal.textContent = formatPlaytime(settings.totalPlaytimeMs || 0);
-  const activeTag = settings.installedTag || "v1.0.3";
+  const activeTag = settings.installedTag || "v1.0.4";
   releaseBadge.textContent = activeTag;
   heroVer.textContent = activeTag;
   changelogTag.textContent = activeTag;
@@ -742,6 +775,6 @@ window.zylosh.onPlaytimeUpdated((ms) => {
   if (toggleAutoUpdates.checked) {
     await checkForUpdates(true);
   } else {
-    settingsUpdateStatus.textContent = `Auto-check disabled (${settings.installedTag || "v1.0.3"})`;
+    settingsUpdateStatus.textContent = `Auto-check disabled (${settings.installedTag || "v1.0.4"})`;
   }
 })();
