@@ -58,7 +58,7 @@ function loadSettings() {
     closeOnLaunch: false,
     autoSwitchConsole: true,
     autoCheckUpdates: true,
-    installedTag: "v1.0.1",
+    installedTag: `v${app.getVersion()}`,
     accounts: [],
     activeAccountKey: null,
   };
@@ -76,7 +76,24 @@ function loadSettings() {
       }
     }
   } catch (_) {}
+  const appTag = `v${app.getVersion()}`;
+  if (!data.installedTag || compareTags(appTag, data.installedTag) > 0) {
+    data.installedTag = appTag;
+  }
   return data;
+}
+
+function compareTags(a, b) {
+  const pa = String(a || "").replace(/^v/i, "").split(".").map((n) => parseInt(n, 10) || 0);
+  const pb = String(b || "").replace(/^v/i, "").split(".").map((n) => parseInt(n, 10) || 0);
+  const len = Math.max(pa.length, pb.length);
+  for (let i = 0; i < len; i++) {
+    const da = pa[i] || 0;
+    const db = pb[i] || 0;
+    if (da > db) return 1;
+    if (da < db) return -1;
+  }
+  return 0;
 }
 
 function saveSettings(data) {
@@ -540,23 +557,27 @@ async function fetchLatestRelease() {
 ipcMain.handle("check-release", async () => {
   try {
     const settings = loadSettings();
+    const installedTag = settings.installedTag || `v${app.getVersion()}`;
     const release = await fetchLatestRelease();
     if (!release) {
       return {
         ok: true,
         noReleases: true,
-        tag: settings.installedTag || "v1.0.1",
-        installedTag: settings.installedTag || "v1.0.1",
+        hasUpdate: false,
+        tag: installedTag,
+        installedTag,
         jarUrl: null,
         jarName: null,
       };
     }
     const jarAsset = (release.assets || []).find((a) => a.name.endsWith(".jar"));
+    const hasUpdate = compareTags(release.tag_name, installedTag) > 0;
     return {
       ok: true,
       noReleases: false,
+      hasUpdate,
       tag: release.tag_name,
-      installedTag: settings.installedTag || "v1.0.1",
+      installedTag,
       url: release.html_url,
       jarUrl: jarAsset ? jarAsset.browser_download_url : null,
       jarName: jarAsset ? jarAsset.name : null,

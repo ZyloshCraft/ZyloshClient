@@ -432,20 +432,13 @@ async function checkForUpdates(silent = false) {
     if (!silent) showToast("Update check failed");
     return rel;
   }
-  if (rel.tag) {
-    releaseBadge.textContent = rel.tag;
-    heroVer.textContent = rel.tag;
-    changelogTag.textContent = rel.tag;
-  }
-  if (!rel.noReleases && rel.tag !== rel.installedTag && rel.jarUrl) {
+  if (!rel.noReleases && rel.hasUpdate && rel.jarUrl) {
     btnUpdateAvailable.textContent = `Update available (${rel.tag}) — Download`;
     btnUpdateAvailable.classList.remove("hidden");
     settingsUpdateStatus.textContent = `Update available: ${rel.tag} (installed: ${rel.installedTag})`;
     if (!silent) showToast(`Update available: ${rel.tag}`);
   } else {
-    settingsUpdateStatus.textContent = rel.noReleases
-      ? `Up to date (${rel.installedTag})`
-      : `Up to date (${rel.tag})`;
+    settingsUpdateStatus.textContent = `Up to date (${rel.installedTag})`;
     if (!silent) showToast("ZyloshClient is up to date");
   }
   return rel;
@@ -462,6 +455,7 @@ async function runClientUpdate() {
     btnUpdateAvailable.classList.add("hidden");
     releaseBadge.textContent = res.tag;
     heroVer.textContent = res.tag;
+    changelogTag.textContent = res.tag;
     settingsUpdateStatus.textContent = `Up to date (${res.tag})`;
   } else {
     showToast(res.error || "Update failed");
@@ -478,7 +472,7 @@ btnUpdateAvailable.addEventListener("click", runClientUpdate);
 btnSettingsCheckUpdates.addEventListener("click", async () => {
   btnSettingsCheckUpdates.disabled = true;
   const rel = await checkForUpdates(false);
-  if (rel && rel.ok && !rel.noReleases && rel.tag !== rel.installedTag && rel.jarUrl) {
+  if (rel && rel.ok && !rel.noReleases && rel.hasUpdate && rel.jarUrl) {
     await runClientUpdate();
   }
   btnSettingsCheckUpdates.disabled = false;
@@ -563,6 +557,10 @@ window.zylosh.onProgress((data) => {
 
 (async function init() {
   const settings = await window.zylosh.getSettings();
+  const activeTag = settings.installedTag || "v1.0.1";
+  releaseBadge.textContent = activeTag;
+  heroVer.textContent = activeTag;
+  changelogTag.textContent = activeTag;
   ramSlider.value = settings.ramGb || 4;
   ramValue.textContent = `${ramSlider.value} GB`;
   javaPath.value = settings.javaPath || "";
