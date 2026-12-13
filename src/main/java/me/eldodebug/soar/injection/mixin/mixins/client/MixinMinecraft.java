@@ -482,98 +482,99 @@ public abstract class MixinMinecraft implements IMixinMinecraft {
 	@Inject(method = "startGame", at = @At(value = "INVOKE",
 			target = "Lnet/minecraft/world/chunk/storage/AnvilSaveConverter;<init>(Ljava/io/File;)V"))
 	public void splashSaveLoader(CallbackInfo callback) {
-		updateDisplay();
+		GuiSplashScreen.updateProgress(0.07F, "Loading save converter...");
 	}
 
 	@Inject(method = "startGame", at = @At(value = "INVOKE",
 			target = "Lnet/minecraft/client/audio/SoundHandler;<init>(Lnet/minecraft/client/resources/IResourceManager;Lnet/minecraft/client/settings/GameSettings;)V"))
 	public void splashSoundHandler(CallbackInfo callback) {
-		updateDisplay();
+		GuiSplashScreen.updateProgress(0.14F, "Initializing sound engine...");
 	}
 
 	@Inject(method = "startGame", at = @At(value = "INVOKE",
 			target = "Lnet/minecraft/client/audio/MusicTicker;<init>(Lnet/minecraft/client/Minecraft;)V"))
 	public void splashMusicTicker(CallbackInfo callback) {
-		updateDisplay();
+		GuiSplashScreen.updateProgress(0.20F, "Loading music ticker...");
 	}
 
 	@Inject(method = "startGame", at = @At(value = "INVOKE",
 			target = "Lnet/minecraft/client/gui/FontRenderer;<init>(Lnet/minecraft/client/settings/GameSettings;Lnet/minecraft/util/ResourceLocation;Lnet/minecraft/client/renderer/texture/TextureManager;Z)V"))
 	public void splashFontRenderer(CallbackInfo callback) {
-		updateDisplay();
+		GuiSplashScreen.updateProgress(0.27F, "Loading font renderer...");
 	}
 
 	@Inject(method = "startGame", at = @At(value = "INVOKE",
 			target = "Lnet/minecraft/util/MouseHelper;<init>()V"))
 	public void splashMouseHelper(CallbackInfo callback) {
-		updateDisplay();
+		GuiSplashScreen.updateProgress(0.33F, "Initializing input...");
 	}
 
 	@Inject(method = "startGame", at = @At(value = "INVOKE",
 			target = "Lnet/minecraft/client/renderer/texture/TextureMap;<init>(Ljava/lang/String;)V"))
 	public void splashTextureMap(CallbackInfo callback) {
-		updateDisplay();
+		GuiSplashScreen.updateProgress(0.40F, "Stitching textures...");
 	}
 
 	@Inject(method = "startGame", at = @At(value = "INVOKE",
 			target = "Lnet/minecraft/client/resources/model/ModelManager;<init>(Lnet/minecraft/client/renderer/texture/TextureMap;)V"))
 	public void splashModelManager(CallbackInfo callback) {
-		updateDisplay();
+		GuiSplashScreen.updateProgress(0.50F, "Loading block models...");
 	}
 
 	@Inject(method = "startGame", at = @At(value = "INVOKE",
 			target = "Lnet/minecraft/client/renderer/entity/RenderItem;<init>(Lnet/minecraft/client/renderer/texture/TextureManager;Lnet/minecraft/client/resources/model/ModelManager;)V"))
 	public void splashRenderItem(CallbackInfo callback) {
-		updateDisplay();
+		GuiSplashScreen.updateProgress(0.58F, "Initializing item renderer...");
 	}
 
 	@Inject(method = "startGame", at = @At(value = "INVOKE",
 			target = "Lnet/minecraft/client/renderer/entity/RenderManager;<init>(Lnet/minecraft/client/renderer/texture/TextureManager;Lnet/minecraft/client/renderer/entity/RenderItem;)V"))
 	public void splashRenderManager(CallbackInfo callback) {
-		updateDisplay();
+		GuiSplashScreen.updateProgress(0.66F, "Initializing entity renderer...");
 	}
 
 	@Inject(method = "startGame", at = @At(value = "INVOKE",
 			target = "Lnet/minecraft/client/renderer/ItemRenderer;<init>(Lnet/minecraft/client/Minecraft;)V"))
 	public void splashItemRenderer(CallbackInfo callback) {
-		updateDisplay();
+		GuiSplashScreen.updateProgress(0.73F, "Loading held item renderer...");
 	}
 
 	@Inject(method = "startGame", at = @At(value = "INVOKE",
 			target = "Lnet/minecraft/client/renderer/EntityRenderer;<init>(Lnet/minecraft/client/Minecraft;Lnet/minecraft/client/resources/IResourceManager;)V"))
 	public void splashEntityRenderer(CallbackInfo callback) {
-		updateDisplay();
+		GuiSplashScreen.updateProgress(0.80F, "Initializing world shaders...");
 	}
 
 	@Inject(method = "startGame", at = @At(value = "INVOKE",
 			target = "Lnet/minecraft/client/renderer/BlockRendererDispatcher;<init>(Lnet/minecraft/client/renderer/BlockModelShapes;Lnet/minecraft/client/settings/GameSettings;)V"))
 	public void splashBlockRenderDispatcher(CallbackInfo callback) {
-		updateDisplay();
+		GuiSplashScreen.updateProgress(0.86F, "Loading block dispatcher...");
 	}
 
 	@Inject(method = "startGame", at = @At(value = "INVOKE",
 			target = "Lnet/minecraft/client/renderer/RenderGlobal;<init>(Lnet/minecraft/client/Minecraft;)V"))
 	public void splashRenderGlobal(CallbackInfo callback) {
-		updateDisplay();
+		GuiSplashScreen.updateProgress(0.92F, "Initializing world renderer...");
 	}
 
 	@Inject(method = "startGame", at = @At(value = "INVOKE",
 			target = "Lnet/minecraft/client/gui/achievement/GuiAchievement;<init>(Lnet/minecraft/client/Minecraft;)V"))
 	public void splashGuiAchivement(CallbackInfo callback) {
-		updateDisplay();
+		GuiSplashScreen.updateProgress(0.95F, "Loading UI overlays...");
 	}
 
 	@Inject(method = "startGame", at = @At(value = "INVOKE",
 			target = "Lnet/minecraft/client/particle/EffectRenderer;<init>(Lnet/minecraft/world/World;Lnet/minecraft/client/renderer/texture/TextureManager;)V"))
 	public void splashEffectRenderer(CallbackInfo callback) {
-		updateDisplay();
+		GuiSplashScreen.updateProgress(0.98F, "Loading particle engine...");
 	}
 
 	@Inject(method = "startGame", at = @At(value = "INVOKE",
 			target = "Lnet/minecraft/client/gui/GuiIngame;<init>(Lnet/minecraft/client/Minecraft;)V"))
 	public void splashGuiIngame(CallbackInfo callback) {
 		ShBlur.getInstance().init();
-		updateDisplay();
+		GuiSplashScreen.updateProgress(1.00F, "Starting ZyloshClient...");
+		GuiSplashScreen.clear();
 	}
 
 	@Override

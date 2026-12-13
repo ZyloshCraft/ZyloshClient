@@ -20,6 +20,7 @@ contextBridge.exposeInMainWorld("zylosh", {
   deleteProfile: (gameDir, fileName) => ipcRenderer.invoke("delete-profile", gameDir, fileName),
   checkRelease: () => ipcRenderer.invoke("check-release"),
   updateClient: (gameDir) => ipcRenderer.invoke("update-client", gameDir),
+  clearClientCache: (gameDir) => ipcRenderer.invoke("clear-client-cache", gameDir),
   launchGame: (opts) => ipcRenderer.invoke("launch-game", opts),
   onLog: (cb) => ipcRenderer.on("launch-log", (_, msg) => cb(msg)),
   onProgress: (cb) => ipcRenderer.on("launch-progress", (_, data) => cb(data)),

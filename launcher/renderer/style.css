@@ -45,6 +45,17 @@ body {
   justify-content: space-between;
   padding: 0 10px 0 16px;
   -webkit-app-region: drag;
+  animation: titleEnter 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes titleEnter {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes railEnter {
+  from { opacity: 0; transform: translateX(-14px); }
+  to { opacity: 1; transform: translateX(0); }
 }
 
 .titlebar-left {
@@ -114,6 +125,7 @@ body {
   align-items: center;
   justify-content: space-between;
   padding: 16px 0;
+  animation: railEnter 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .rail-logo {
@@ -280,29 +292,43 @@ body {
 
 .view.active {
   display: flex;
+  animation: viewFade 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes viewFade {
+  from { opacity: 0; transform: translateY(10px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 .view.enter-down {
-  animation: viewEnterDown 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: viewEnterDown 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .view.enter-up {
-  animation: viewEnterUp 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: viewEnterUp 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+.view.active .hero-card,
 .view.enter-down .hero-card,
 .view.enter-up .hero-card {
-  animation: cardStagger 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: cardStagger 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+.view.active .bento-card:nth-child(1),
 .view.enter-down .bento-card:nth-child(1),
 .view.enter-up .bento-card:nth-child(1) {
-  animation: cardStagger 340ms cubic-bezier(0.22, 1, 0.36, 1) 45ms both;
+  animation: cardStagger 360ms cubic-bezier(0.22, 1, 0.36, 1) 50ms both;
 }
 
+.view.active .bento-card:nth-child(2),
 .view.enter-down .bento-card:nth-child(2),
 .view.enter-up .bento-card:nth-child(2) {
-  animation: cardStagger 360ms cubic-bezier(0.22, 1, 0.36, 1) 90ms both;
+  animation: cardStagger 380ms cubic-bezier(0.22, 1, 0.36, 1) 100ms both;
+}
+
+.view.enter-down .field,
+.view.enter-up .field {
+  animation: cardStagger 320ms cubic-bezier(0.22, 1, 0.36, 1) 60ms both;
 }
 
 @keyframes viewEnterDown {
@@ -835,6 +861,79 @@ input[type="range"] {
 
 .btn-inline.danger {
   color: var(--red);
+}
+
+.preset-pills {
+  display: flex;
+  gap: 6px;
+}
+
+.pill-btn {
+  background-color: var(--bg-canvas);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.pill-btn:hover {
+  background-color: var(--bg-elevated);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.settings-update-bar {
+  margin-top: auto;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background-color: var(--bg-canvas);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.update-bar-left {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.update-bar-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.update-bar-sub {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.btn-update-action {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-elevated);
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 120ms ease;
+}
+
+.btn-update-action:hover:not(:disabled) {
+  background-color: var(--bg-hover);
+  border-color: var(--accent);
+}
+
+.btn-update-action:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 /* Console View */

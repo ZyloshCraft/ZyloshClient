@@ -57,7 +57,8 @@ function loadSettings() {
     fullscreen: false,
     closeOnLaunch: false,
     autoSwitchConsole: true,
-    installedTag: "v1.0.0",
+    autoCheckUpdates: true,
+    installedTag: "v1.0.1",
     accounts: [],
     activeAccountKey: null,
   };
@@ -544,8 +545,8 @@ ipcMain.handle("check-release", async () => {
       return {
         ok: true,
         noReleases: true,
-        tag: settings.installedTag || "v1.0.0",
-        installedTag: settings.installedTag || "v1.0.0",
+        tag: settings.installedTag || "v1.0.1",
+        installedTag: settings.installedTag || "v1.0.1",
         jarUrl: null,
         jarName: null,
       };
@@ -555,7 +556,7 @@ ipcMain.handle("check-release", async () => {
       ok: true,
       noReleases: false,
       tag: release.tag_name,
-      installedTag: settings.installedTag || "v1.0.0",
+      installedTag: settings.installedTag || "v1.0.1",
       url: release.html_url,
       jarUrl: jarAsset ? jarAsset.browser_download_url : null,
       jarName: jarAsset ? jarAsset.name : null,
@@ -583,6 +584,20 @@ ipcMain.handle("update-client", async (_, customGameDir) => {
     settings.installedTag = release.tag_name;
     saveSettings(settings);
     return { ok: true, tag: release.tag_name };
+  } catch (err) {
+    return { ok: false, error: err.message };
+  }
+});
+
+ipcMain.handle("clear-client-cache", (_, customGameDir) => {
+  const settings = loadSettings();
+  const baseDir = (customGameDir || settings.gameDir || path.join(app.getPath("appData"), ".minecraft")).trim();
+  const clientLibDir = path.join(baseDir, "libraries", "fr", "zylosh", "client", "ZyloshClient");
+  const customDir = path.join(baseDir, "versions", "ZyloshClient-1.8.9");
+  try {
+    if (fs.existsSync(clientLibDir)) fs.rmSync(clientLibDir, { recursive: true, force: true });
+    if (fs.existsSync(customDir)) fs.rmSync(customDir, { recursive: true, force: true });
+    return { ok: true };
   } catch (err) {
     return { ok: false, error: err.message };
   }

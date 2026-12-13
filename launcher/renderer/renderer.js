@@ -34,8 +34,12 @@ const winHeight = $("win-height");
 const toggleFullscreen = $("toggle-fullscreen");
 const toggleCloseOnLaunch = $("toggle-close-on-launch");
 const toggleAutoConsole = $("toggle-auto-console");
+const toggleAutoUpdates = $("toggle-auto-updates");
 const btnDetectJava = $("btn-detect-java");
+const btnClearCache = $("btn-clear-cache");
 const btnResetSettings = $("btn-reset-settings");
+const btnSettingsCheckUpdates = $("btn-settings-check-updates");
+const settingsUpdateStatus = $("settings-update-status");
 
 const consoleEl = $("console");
 const btnCopyLog = $("btn-copy-log");
@@ -329,6 +333,7 @@ function collectSettings() {
     fullscreen: toggleFullscreen.checked,
     closeOnLaunch: toggleCloseOnLaunch.checked,
     autoSwitchConsole: toggleAutoConsole.checked,
+    autoCheckUpdates: toggleAutoUpdates.checked,
   };
 }
 
@@ -359,8 +364,31 @@ btnCopyLog.addEventListener("click", async () => {
 ramSlider.addEventListener("input", () => {
   ramValue.textContent = `${ramSlider.value} GB`;
 });
-[ramSlider, javaPath, jvmArgs, gameDir, winWidth, winHeight, toggleFullscreen, toggleCloseOnLaunch, toggleAutoConsole].forEach((el) => {
+[ramSlider, javaPath, jvmArgs, gameDir, winWidth, winHeight, toggleFullscreen, toggleCloseOnLaunch, toggleAutoConsole, toggleAutoUpdates].forEach((el) => {
   el.addEventListener("change", persistSettings);
+});
+
+document.querySelectorAll("[data-res]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const [w, h] = btn.dataset.res.split("x");
+    winWidth.value = w;
+    winHeight.value = h;
+    persistSettings();
+    showToast(`Resolution set to ${w}×${h}`);
+  });
+});
+
+document.querySelectorAll("[data-jvm]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    jvmArgs.value = btn.dataset.jvm;
+    persistSettings();
+    showToast("JVM preset applied");
+  });
+});
+
+btnClearCache.addEventListener("click", async () => {
+  const res = await window.zylosh.clearClientCache(gameDir.value);
+  showToast(res.ok ? "Client cache cleared" : (res.error || "Failed to clear cache"));
 });
 
 btnResetSettings.addEventListener("click", () => {
@@ -373,6 +401,7 @@ btnResetSettings.addEventListener("click", () => {
   toggleFullscreen.checked = false;
   toggleCloseOnLaunch.checked = false;
   toggleAutoConsole.checked = true;
+  toggleAutoUpdates.checked = true;
   persistSettings();
   showToast("Settings reset");
 });
@@ -395,18 +424,48 @@ $("btn-dir-packs").addEventListener("click", () => window.zylosh.openFolder("res
 
 btnRefreshLib.addEventListener("click", refreshLibrary);
 
+async function checkForUpdates(silent = false) {
+  settingsUpdateStatus.textContent = "Checking GitHub Releases...";
+  const rel = await window.zylosh.checkRelease();
+  if (!rel.ok) {
+    settingsUpdateStatus.textContent = `Check failed (${rel.error || "offline"})`;
+    if (!silent) showToast("Update check failed");
+    return rel;
+  }
+  if (rel.tag) {
+    releaseBadge.textContent = rel.tag;
+    heroVer.textContent = rel.tag;
+    changelogTag.textContent = rel.tag;
+  }
+  if (!rel.noReleases && rel.tag !== rel.installedTag && rel.jarUrl) {
+    btnUpdateAvailable.textContent = `Update available (${rel.tag}) — Download`;
+    btnUpdateAvailable.classList.remove("hidden");
+    settingsUpdateStatus.textContent = `Update available: ${rel.tag} (installed: ${rel.installedTag})`;
+    if (!silent) showToast(`Update available: ${rel.tag}`);
+  } else {
+    settingsUpdateStatus.textContent = rel.noReleases
+      ? `Up to date (${rel.installedTag})`
+      : `Up to date (${rel.tag})`;
+    if (!silent) showToast("ZyloshClient is up to date");
+  }
+  return rel;
+}
+
 async function runClientUpdate() {
   libUpdateBox.classList.remove("hidden");
   heroProgressWrap.classList.remove("hidden");
   libProgressLabel.textContent = "Checking GitHub Releases...";
+  settingsUpdateStatus.textContent = "Downloading update...";
   const res = await window.zylosh.updateClient(gameDir.value);
   if (res.ok) {
     showToast(`Updated to ${res.tag}`);
     btnUpdateAvailable.classList.add("hidden");
     releaseBadge.textContent = res.tag;
     heroVer.textContent = res.tag;
+    settingsUpdateStatus.textContent = `Up to date (${res.tag})`;
   } else {
     showToast(res.error || "Update failed");
+    settingsUpdateStatus.textContent = res.error || "Update failed";
   }
   setTimeout(() => {
     libUpdateBox.classList.add("hidden");
@@ -416,6 +475,14 @@ async function runClientUpdate() {
 
 btnCheckUpdates.addEventListener("click", runClientUpdate);
 btnUpdateAvailable.addEventListener("click", runClientUpdate);
+btnSettingsCheckUpdates.addEventListener("click", async () => {
+  btnSettingsCheckUpdates.disabled = true;
+  const rel = await checkForUpdates(false);
+  if (rel && rel.ok && !rel.noReleases && rel.tag !== rel.installedTag && rel.jarUrl) {
+    await runClientUpdate();
+  }
+  btnSettingsCheckUpdates.disabled = false;
+});
 
 btnMsLogin.addEventListener("click", async () => {
   try {
@@ -506,6 +573,7 @@ window.zylosh.onProgress((data) => {
   toggleFullscreen.checked = Boolean(settings.fullscreen);
   toggleCloseOnLaunch.checked = Boolean(settings.closeOnLaunch);
   toggleAutoConsole.checked = settings.autoSwitchConsole !== false;
+  toggleAutoUpdates.checked = settings.autoCheckUpdates !== false;
   renderAccountsState(settings.account, settings.accounts);
 
   if (settings.account) {
@@ -519,14 +587,9 @@ window.zylosh.onProgress((data) => {
     setStatus("Ready");
   }
 
-  const rel = await window.zylosh.checkRelease();
-  if (rel.ok && rel.tag) {
-    releaseBadge.textContent = rel.tag;
-    heroVer.textContent = rel.tag;
-    changelogTag.textContent = rel.tag;
-    if (!rel.noReleases && rel.tag !== rel.installedTag && rel.jarUrl) {
-      btnUpdateAvailable.textContent = `Update available (${rel.tag}) — Download`;
-      btnUpdateAvailable.classList.remove("hidden");
-    }
+  if (toggleAutoUpdates.checked) {
+    await checkForUpdates(true);
+  } else {
+    settingsUpdateStatus.textContent = `Auto-check disabled (${settings.installedTag || "v1.0.1"})`;
   }
 })();
