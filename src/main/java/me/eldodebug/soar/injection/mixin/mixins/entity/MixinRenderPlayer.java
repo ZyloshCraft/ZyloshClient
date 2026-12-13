@@ -11,6 +11,7 @@ import me.eldodebug.soar.injection.interfaces.IMixinEntityPlayer;
 import me.eldodebug.soar.injection.interfaces.IMixinRenderPlayer;
 import me.eldodebug.soar.management.event.impl.EventRenderPlayer;
 import me.eldodebug.soar.management.mods.impl.Skin3DMod;
+import me.eldodebug.soar.management.mods.impl.cosmetics.Cosmetic3DRenderLayer;
 import me.eldodebug.soar.management.mods.impl.skin3d.layers.BodyLayerFeatureRenderer;
 import me.eldodebug.soar.management.mods.impl.skin3d.layers.HeadLayerFeatureRenderer;
 import me.eldodebug.soar.management.mods.impl.waveycapes.layers.CustomCapeRenderLayer;
@@ -42,6 +43,7 @@ public abstract class MixinRenderPlayer  extends RendererLivingEntity<AbstractCl
         headLayer = new HeadLayerFeatureRenderer((RenderPlayer)(Object)this);
         bodyLayer = new BodyLayerFeatureRenderer((RenderPlayer)(Object)this);
         addLayer(new CustomCapeRenderLayer((RenderPlayer)(Object)this, getMainModel()));
+        addLayer(new Cosmetic3DRenderLayer((RenderPlayer)(Object)this));
     }
     
     @Inject(method = "setModelVisibilities", at = @At("HEAD"))

@@ -47,6 +47,9 @@ public class BackgroundManager {
 		backgrounds.add(new DefaultBackground(1, TranslateText.NIGHT, new ResourceLocation("soar/mainmenu/background-night.png")));
 		backgrounds.add(new DefaultBackground(2, TranslateText.DOLPHIN, new ResourceLocation("soar/mainmenu/background-dolphin.png")));
 		backgrounds.add(new DefaultBackground(3, TranslateText.UNITY, new ResourceLocation("soar/mainmenu/background-unity.png")));
+		backgrounds.add(new DefaultBackground(4, TranslateText.MOCHA_NIGHT, new ResourceLocation("soar/mainmenu/background-mocha.png")));
+		backgrounds.add(new DefaultBackground(5, TranslateText.MIDNIGHT_PEAKS, new ResourceLocation("soar/mainmenu/background-midnight.png")));
+		backgrounds.add(new DefaultBackground(6, TranslateText.AURORA_DARK, new ResourceLocation("soar/mainmenu/background-aurora.png")));
 		backgrounds.add(new DefaultBackground(999, TranslateText.ADD, null));
 
 		ArrayList<String> removeImages = load();

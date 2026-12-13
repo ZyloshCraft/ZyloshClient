@@ -2,6 +2,7 @@ package me.eldodebug.soar.management.mods.impl;
 
 import java.awt.Color;
 
+import me.eldodebug.soar.Glide;
 import me.eldodebug.soar.management.mods.settings.impl.ColorSetting;
 import net.minecraft.entity.item.EntityArmorStand;
 import org.lwjgl.opengl.GL11;
@@ -27,9 +28,12 @@ public class HitBoxMod extends Mod {
 	private Color eyeHeightColor = Color.RED;
 	private Color lookVectorColor = Color.BLUE;
 
-	private ColorSetting colorSetting = new ColorSetting(TranslateText.COLOR, this, new Color(255, 255, 255), false);
+	private ColorSetting colorSetting = new ColorSetting(TranslateText.COLOR, this, new Color(180, 190, 254), false);
+	private BooleanSetting accentColorSetting = new BooleanSetting(TranslateText.ACCENT_SYNC, this, false);
 	private NumberSetting alphaSetting = new NumberSetting(TranslateText.ALPHA, this, 1, 0, 1.0, false);
 	private BooleanSetting boundingBoxSetting = new BooleanSetting(TranslateText.BOUNDING_BOX, this, true);
+	private BooleanSetting fillSetting = new BooleanSetting(TranslateText.FILL, this, false);
+	private NumberSetting fillAlphaSetting = new NumberSetting(TranslateText.FILL_ALPHA, this, 0.15, 0.05, 0.6, false);
 	private BooleanSetting eyeHeightSetting = new BooleanSetting(TranslateText.EYE_HEIGHT, this, true);
 	private BooleanSetting lookVectorSetting = new BooleanSetting(TranslateText.LOOK_VECTOR, this, true);
 	
@@ -57,13 +61,19 @@ public class HitBoxMod extends Mod {
 		GlStateManager.enableBlend();
 		GL11.glLineWidth(lineWidthSetting.getValueFloat());
 		
+		Color boundingBoxColor = accentColorSetting.isToggled()
+				? Glide.getInstance().getColorManager().getCurrentColor().getInterpolateColor()
+				: colorSetting.getColor();
+
 		if(boundingBoxSetting.isToggled()) {
 			AxisAlignedBB box = event.getEntity().getEntityBoundingBox();
 			AxisAlignedBB offsetBox = new AxisAlignedBB(box.minX - event.getEntity().posX + event.getX(),
 					box.minY - event.getEntity().posY + event.getY(), box.minZ - event.getEntity().posZ + event.getZ(),
 					box.maxX - event.getEntity().posX + event.getX(), box.maxY - event.getEntity().posY + event.getY(),
 					box.maxZ - event.getEntity().posZ + event.getZ());
-			Color boundingBoxColor = colorSetting.getColor();
+			if(fillSetting.isToggled()) {
+				drawFilledBoundingBox(offsetBox, boundingBoxColor.getRed(), boundingBoxColor.getGreen(), boundingBoxColor.getBlue(), (int) (fillAlphaSetting.getValue() * 255));
+			}
 			RenderGlobal.drawOutlinedBoundingBox(offsetBox, boundingBoxColor.getRed(), boundingBoxColor.getGreen(), boundingBoxColor.getBlue(), (int) (alphaSetting.getValue() * 255));
 		}
 		
@@ -98,6 +108,37 @@ public class HitBoxMod extends Mod {
 		GlStateManager.depthMask(true);
 	}
 	
+	private void drawFilledBoundingBox(AxisAlignedBB box, int r, int g, int b, int a) {
+		Tessellator tessellator = Tessellator.getInstance();
+		WorldRenderer wr = tessellator.getWorldRenderer();
+		wr.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_COLOR);
+		wr.pos(box.minX, box.minY, box.minZ).color(r, g, b, a).endVertex();
+		wr.pos(box.maxX, box.minY, box.minZ).color(r, g, b, a).endVertex();
+		wr.pos(box.maxX, box.minY, box.maxZ).color(r, g, b, a).endVertex();
+		wr.pos(box.minX, box.minY, box.maxZ).color(r, g, b, a).endVertex();
+		wr.pos(box.minX, box.maxY, box.minZ).color(r, g, b, a).endVertex();
+		wr.pos(box.minX, box.maxY, box.maxZ).color(r, g, b, a).endVertex();
+		wr.pos(box.maxX, box.maxY, box.maxZ).color(r, g, b, a).endVertex();
+		wr.pos(box.maxX, box.maxY, box.minZ).color(r, g, b, a).endVertex();
+		wr.pos(box.minX, box.minY, box.minZ).color(r, g, b, a).endVertex();
+		wr.pos(box.minX, box.maxY, box.minZ).color(r, g, b, a).endVertex();
+		wr.pos(box.maxX, box.maxY, box.minZ).color(r, g, b, a).endVertex();
+		wr.pos(box.maxX, box.minY, box.minZ).color(r, g, b, a).endVertex();
+		wr.pos(box.maxX, box.minY, box.maxZ).color(r, g, b, a).endVertex();
+		wr.pos(box.maxX, box.maxY, box.maxZ).color(r, g, b, a).endVertex();
+		wr.pos(box.minX, box.maxY, box.maxZ).color(r, g, b, a).endVertex();
+		wr.pos(box.minX, box.minY, box.maxZ).color(r, g, b, a).endVertex();
+		wr.pos(box.minX, box.minY, box.maxZ).color(r, g, b, a).endVertex();
+		wr.pos(box.minX, box.maxY, box.maxZ).color(r, g, b, a).endVertex();
+		wr.pos(box.minX, box.maxY, box.minZ).color(r, g, b, a).endVertex();
+		wr.pos(box.minX, box.minY, box.minZ).color(r, g, b, a).endVertex();
+		wr.pos(box.maxX, box.minY, box.minZ).color(r, g, b, a).endVertex();
+		wr.pos(box.maxX, box.maxY, box.minZ).color(r, g, b, a).endVertex();
+		wr.pos(box.maxX, box.maxY, box.maxZ).color(r, g, b, a).endVertex();
+		wr.pos(box.maxX, box.minY, box.maxZ).color(r, g, b, a).endVertex();
+		tessellator.draw();
+	}
+
 	@Override
 	public void onEnable() {
 		super.onEnable();

@@ -42,13 +42,12 @@ function decodeSecret(stored) {
   }
 }
 
+function accountKey(acc) {
+  return `${acc.type}:${(acc.uuid || acc.name || "").toLowerCase()}`;
+}
+
 function loadSettings() {
-  try {
-    if (fs.existsSync(getSettingsPath())) {
-      return JSON.parse(fs.readFileSync(getSettingsPath(), "utf8"));
-    }
-  } catch (_) {}
-  return {
+  let data = {
     ramGb: 4,
     javaPath: "",
     jvmArgs: "",
@@ -58,8 +57,25 @@ function loadSettings() {
     fullscreen: false,
     closeOnLaunch: false,
     autoSwitchConsole: true,
-    account: null,
+    installedTag: "v1.0.0",
+    accounts: [],
+    activeAccountKey: null,
   };
+  try {
+    if (fs.existsSync(getSettingsPath())) {
+      const parsed = JSON.parse(fs.readFileSync(getSettingsPath(), "utf8"));
+      data = { ...data, ...parsed };
+      if (!Array.isArray(data.accounts)) data.accounts = [];
+      // Migrate legacy single account field
+      if (parsed.account && data.accounts.length === 0) {
+        const key = accountKey(parsed.account);
+        data.accounts.push({ ...parsed.account, key });
+        data.activeAccountKey = key;
+        delete data.account;
+      }
+    }
+  } catch (_) {}
+  return data;
 }
 
 function saveSettings(data) {
@@ -67,13 +83,41 @@ function saveSettings(data) {
   fs.writeFileSync(getSettingsPath(), JSON.stringify(data, null, 2), "utf8");
 }
 
-function sanitizeAccountForUI(account) {
-  if (!account) return null;
+function sanitizeAccountForUI(acc) {
+  if (!acc) return null;
   return {
-    type: account.type,
-    name: account.name,
-    uuid: account.uuid,
+    key: acc.key || accountKey(acc),
+    type: acc.type,
+    name: acc.name,
+    uuid: acc.uuid,
   };
+}
+
+function getActiveAccount(settings) {
+  if (!settings.accounts || settings.accounts.length === 0) return null;
+  return settings.accounts.find((a) => (a.key || accountKey(a)) === settings.activeAccountKey) || null;
+}
+
+function buildSettingsPayload(settings) {
+  const active = getActiveAccount(settings);
+  return {
+    ...settings,
+    account: sanitizeAccountForUI(active),
+    accounts: (settings.accounts || []).map(sanitizeAccountForUI),
+  };
+}
+
+function upsertAccount(settings, newAcc) {
+  const key = accountKey(newAcc);
+  const entry = { ...newAcc, key };
+  const idx = settings.accounts.findIndex((a) => (a.key || accountKey(a)) === key);
+  if (idx >= 0) {
+    settings.accounts[idx] = entry;
+  } else {
+    settings.accounts.push(entry);
+  }
+  settings.activeAccountKey = key;
+  return entry;
 }
 
 function fetchJson(url) {
@@ -104,20 +148,56 @@ function fetchJson(url) {
   });
 }
 
-function downloadFile(url, dest) {
+function emitProgress(pct, label) {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send("launch-progress", {
+      task: Math.max(0, Math.min(100, pct)),
+      total: 100,
+      label,
+    });
+  }
+}
+
+function downloadFile(url, dest, label = "Downloading...") {
   return new Promise((resolve, reject) => {
     fs.mkdirSync(path.dirname(dest), { recursive: true });
     https
       .get(url, { headers: { "User-Agent": "ZyloshClient-Launcher/1.0.0" } }, (res) => {
         if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
-          return resolve(downloadFile(res.headers.location, dest));
+          return resolve(downloadFile(res.headers.location, dest, label));
         }
         if (res.statusCode !== 200) {
           return reject(new Error(`Download failed: HTTP ${res.statusCode}`));
         }
+        const total = parseInt(res.headers["content-length"] || "0", 10);
+        let received = 0;
+        const start = Date.now();
+        let lastEmit = 0;
+
         const file = fs.createWriteStream(dest);
+        res.on("data", (chunk) => {
+          received += chunk.length;
+          const now = Date.now();
+          if (now - lastEmit >= 100) {
+            lastEmit = now;
+            const elapsedSec = Math.max(0.1, (now - start) / 1000);
+            const speedMb = (received / 1048576 / elapsedSec).toFixed(1);
+            if (total > 0) {
+              const pct = Math.round((received / total) * 100);
+              const recMb = (received / 1048576).toFixed(1);
+              const totMb = (total / 1048576).toFixed(1);
+              emitProgress(pct, `${label} ${pct}% (${recMb}/${totMb} MB • ${speedMb} MB/s)`);
+            } else {
+              emitProgress(50, `${label} ${(received / 1048576).toFixed(1)} MB (${speedMb} MB/s)`);
+            }
+          }
+        });
         res.pipe(file);
-        file.on("finish", () => file.close(() => resolve(dest)));
+        file.on("finish", () => {
+          emitProgress(100, `${label} 100%`);
+          file.close(() => resolve(dest));
+        });
+        file.on("error", reject);
       })
       .on("error", reject);
   });
@@ -149,6 +229,34 @@ function findJava8Executables() {
   return null;
 }
 
+function getOptionsResourcePacks(optionsPath) {
+  if (!fs.existsSync(optionsPath)) return [];
+  try {
+    const lines = fs.readFileSync(optionsPath, "utf8").split(/\r?\n/);
+    const rpLine = lines.find((l) => l.startsWith("resourcePacks:"));
+    if (rpLine) {
+      return JSON.parse(rpLine.slice("resourcePacks:".length));
+    }
+  } catch (_) {}
+  return [];
+}
+
+function setOptionsResourcePacks(optionsPath, packs) {
+  let lines = [];
+  if (fs.existsSync(optionsPath)) {
+    lines = fs.readFileSync(optionsPath, "utf8").split(/\r?\n/);
+  }
+  const newLine = `resourcePacks:${JSON.stringify(packs)}`;
+  const idx = lines.findIndex((l) => l.startsWith("resourcePacks:"));
+  if (idx >= 0) {
+    lines[idx] = newLine;
+  } else {
+    lines.push(newLine);
+  }
+  fs.mkdirSync(path.dirname(optionsPath), { recursive: true });
+  fs.writeFileSync(optionsPath, lines.join("\n"), "utf8");
+}
+
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 980,
@@ -157,8 +265,8 @@ function createWindow() {
     minHeight: 520,
     resizable: true,
     frame: false,
-    backgroundColor: "#11111B",
-    icon: path.join(__dirname, "../src/main/resources/assets/minecraft/soar/osx.png"),
+    backgroundColor: "#181825",
+    icon: path.join(__dirname, "assets", "icon.ico"),
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,
@@ -191,60 +299,80 @@ ipcMain.on("window-maximize", () => {
 });
 ipcMain.on("window-close", () => app.quit());
 
-ipcMain.handle("get-settings", () => {
-  const settings = loadSettings();
-  return {
-    ...settings,
-    account: sanitizeAccountForUI(settings.account),
-  };
-});
+ipcMain.handle("get-settings", () => buildSettingsPayload(loadSettings()));
 
 ipcMain.handle("save-settings", (_, partial) => {
   const current = loadSettings();
   const merged = {
     ...current,
     ...partial,
-    account: current.account,
+    accounts: current.accounts,
+    activeAccountKey: current.activeAccountKey,
   };
   saveSettings(merged);
-  return {
-    ...merged,
-    account: sanitizeAccountForUI(merged.account),
-  };
+  return buildSettingsPayload(merged);
 });
+
+async function resolveAccountAuth(acc, settings) {
+  if (!acc) return null;
+  if (acc.type === "offline") {
+    cachedAuth = Authenticator.getAuth(acc.name);
+    return { ok: true, account: sanitizeAccountForUI(acc) };
+  }
+  if (acc.type === "microsoft") {
+    const refreshToken = decodeSecret(acc.refreshToken);
+    if (!refreshToken) return { ok: false, reason: "Missing saved token" };
+    const authManager = new Auth("select_account");
+    const xboxManager = await authManager.refresh(refreshToken);
+    const token = await xboxManager.getMinecraft();
+    cachedAuth = token.mclc();
+    const updated = upsertAccount(settings, {
+      type: "microsoft",
+      name: token.profile.name,
+      uuid: token.profile.id,
+      refreshToken: encodeSecret(xboxManager.save()),
+    });
+    saveSettings(settings);
+    return { ok: true, account: sanitizeAccountForUI(updated) };
+  }
+  return { ok: false };
+}
 
 ipcMain.handle("restore-session", async () => {
   const settings = loadSettings();
-  if (!settings.account) {
-    return { ok: false };
+  const active = getActiveAccount(settings);
+  if (!active) return { ok: false };
+  try {
+    return await resolveAccountAuth(active, settings);
+  } catch (err) {
+    return { ok: false, reason: err.message };
   }
-  if (settings.account.type === "offline") {
-    cachedAuth = Authenticator.getAuth(settings.account.name);
-    return { ok: true, account: sanitizeAccountForUI(settings.account) };
+});
+
+ipcMain.handle("switch-account", async (_, key) => {
+  const settings = loadSettings();
+  const target = settings.accounts.find((a) => (a.key || accountKey(a)) === key);
+  if (!target) return { ok: false, reason: "Account not found" };
+  settings.activeAccountKey = key;
+  saveSettings(settings);
+  cachedAuth = null;
+  try {
+    const res = await resolveAccountAuth(target, settings);
+    return { ...res, accounts: loadSettings().accounts.map(sanitizeAccountForUI) };
+  } catch (err) {
+    return { ok: false, reason: err.message, accounts: settings.accounts.map(sanitizeAccountForUI) };
   }
-  if (settings.account.type === "microsoft") {
-    const refreshToken = decodeSecret(settings.account.refreshToken);
-    if (!refreshToken) {
-      return { ok: false, reason: "Missing saved token" };
-    }
-    try {
-      const authManager = new Auth("select_account");
-      const xboxManager = await authManager.refresh(refreshToken);
-      const token = await xboxManager.getMinecraft();
-      cachedAuth = token.mclc();
-      settings.account = {
-        type: "microsoft",
-        name: token.profile.name,
-        uuid: token.profile.id,
-        refreshToken: encodeSecret(xboxManager.save()),
-      };
-      saveSettings(settings);
-      return { ok: true, account: sanitizeAccountForUI(settings.account) };
-    } catch (err) {
-      return { ok: false, reason: err.message };
-    }
+});
+
+ipcMain.handle("remove-account", (_, key) => {
+  const settings = loadSettings();
+  settings.accounts = settings.accounts.filter((a) => (a.key || accountKey(a)) !== key);
+  if (settings.activeAccountKey === key) {
+    settings.activeAccountKey = settings.accounts[0]?.key || null;
+    cachedAuth = null;
   }
-  return { ok: false };
+  saveSettings(settings);
+  return buildSettingsPayload(settings);
 });
 
 ipcMain.handle("login-microsoft", async () => {
@@ -253,39 +381,39 @@ ipcMain.handle("login-microsoft", async () => {
   const token = await xboxManager.getMinecraft();
   cachedAuth = token.mclc();
 
-  const account = {
+  const settings = loadSettings();
+  upsertAccount(settings, {
     type: "microsoft",
     name: token.profile.name,
     uuid: token.profile.id,
     refreshToken: encodeSecret(xboxManager.save()),
-  };
-  const settings = loadSettings();
-  settings.account = account;
+  });
   saveSettings(settings);
-  return sanitizeAccountForUI(account);
+  return buildSettingsPayload(settings);
 });
 
 ipcMain.handle("login-offline", (_, username) => {
   const cleanName = (username || "Player").trim().slice(0, 16) || "Player";
   cachedAuth = Authenticator.getAuth(cleanName);
-  const account = { type: "offline", name: cleanName, uuid: cachedAuth.uuid };
   const settings = loadSettings();
-  settings.account = account;
+  upsertAccount(settings, { type: "offline", name: cleanName, uuid: cachedAuth.uuid });
   saveSettings(settings);
-  return sanitizeAccountForUI(account);
+  return buildSettingsPayload(settings);
 });
 
 ipcMain.handle("logout", () => {
-  cachedAuth = null;
   const settings = loadSettings();
-  settings.account = null;
+  const key = settings.activeAccountKey;
+  if (key) {
+    settings.accounts = settings.accounts.filter((a) => (a.key || accountKey(a)) !== key);
+  }
+  settings.activeAccountKey = settings.accounts[0]?.key || null;
+  cachedAuth = null;
   saveSettings(settings);
-  return true;
+  return buildSettingsPayload(settings);
 });
 
-ipcMain.handle("detect-java8", () => {
-  return findJava8Executables();
-});
+ipcMain.handle("detect-java8", () => findJava8Executables());
 
 ipcMain.handle("open-folder", async (_, kind, customGameDir) => {
   const settings = loadSettings();
@@ -303,17 +431,125 @@ ipcMain.handle("open-folder", async (_, kind, customGameDir) => {
   return target;
 });
 
+ipcMain.handle("list-library", (_, customGameDir) => {
+  const settings = loadSettings();
+  const baseDir = (customGameDir || settings.gameDir || path.join(app.getPath("appData"), ".minecraft")).trim();
+
+  // Resource Packs
+  const rpDir = path.join(baseDir, "resourcepacks");
+  const optionsPath = path.join(baseDir, "options.txt");
+  const activePacks = getOptionsResourcePacks(optionsPath);
+  let packs = [];
+  if (fs.existsSync(rpDir)) {
+    const entries = fs.readdirSync(rpDir, { withFileTypes: true });
+    packs = entries
+      .filter((e) => e.isDirectory() || e.name.toLowerCase().endsWith(".zip"))
+      .map((e) => ({
+        name: e.name,
+        enabled: activePacks.includes(e.name),
+      }))
+      .sort((a, b) => Number(b.enabled) - Number(a.enabled) || a.name.localeCompare(b.name));
+  }
+
+  // ZyloshClient Profiles
+  const profDir = path.join(baseDir, "zyloshclient", "profile");
+  let profiles = [];
+  if (fs.existsSync(profDir)) {
+    const files = fs.readdirSync(profDir).filter((f) => f.toLowerCase().endsWith(".json"));
+    for (const f of files) {
+      let enabledMods = 0;
+      let serverIp = "";
+      try {
+        const parsed = JSON.parse(fs.readFileSync(path.join(profDir, f), "utf8"));
+        if (parsed.Mods) {
+          enabledMods = Object.values(parsed.Mods).filter((m) => m && m.Toggle === true).length;
+        }
+        if (parsed["Profile Data"] && parsed["Profile Data"].Server) {
+          serverIp = parsed["Profile Data"].Server;
+        }
+      } catch (_) {}
+      profiles.push({
+        fileName: f,
+        name: f.replace(/\.json$/i, ""),
+        isDefault: f === "Default.json",
+        enabledMods,
+        serverIp,
+      });
+    }
+    profiles.sort((a, b) => Number(b.isDefault) - Number(a.isDefault) || a.name.localeCompare(b.name));
+  }
+
+  return { packs, profiles };
+});
+
+ipcMain.handle("toggle-resource-pack", (_, customGameDir, packName) => {
+  const settings = loadSettings();
+  const baseDir = (customGameDir || settings.gameDir || path.join(app.getPath("appData"), ".minecraft")).trim();
+  const optionsPath = path.join(baseDir, "options.txt");
+  const active = getOptionsResourcePacks(optionsPath);
+  const idx = active.indexOf(packName);
+  if (idx >= 0) {
+    active.splice(idx, 1);
+  } else {
+    active.push(packName);
+  }
+  setOptionsResourcePacks(optionsPath, active);
+  return active;
+});
+
+ipcMain.handle("activate-profile", (_, customGameDir, fileName) => {
+  const settings = loadSettings();
+  const baseDir = (customGameDir || settings.gameDir || path.join(app.getPath("appData"), ".minecraft")).trim();
+  const profDir = path.join(baseDir, "zyloshclient", "profile");
+  const src = path.join(profDir, fileName);
+  const dest = path.join(profDir, "Default.json");
+  if (!fs.existsSync(src)) return { ok: false, error: "Profile not found" };
+  fs.copyFileSync(src, dest);
+  return { ok: true };
+});
+
+ipcMain.handle("delete-profile", (_, customGameDir, fileName) => {
+  if (fileName === "Default.json") return { ok: false, error: "Cannot delete Default.json" };
+  const settings = loadSettings();
+  const baseDir = (customGameDir || settings.gameDir || path.join(app.getPath("appData"), ".minecraft")).trim();
+  const target = path.join(baseDir, "zyloshclient", "profile", fileName);
+  if (fs.existsSync(target)) fs.unlinkSync(target);
+  return { ok: true };
+});
+
 ipcMain.handle("check-release", async () => {
   try {
     const release = await fetchJson(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`);
     const jarAsset = (release.assets || []).find((a) => a.name.endsWith(".jar"));
+    const settings = loadSettings();
     return {
       ok: true,
       tag: release.tag_name,
+      installedTag: settings.installedTag || "v1.0.0",
       url: release.html_url,
       jarUrl: jarAsset ? jarAsset.browser_download_url : null,
       jarName: jarAsset ? jarAsset.name : null,
     };
+  } catch (err) {
+    return { ok: false, error: err.message };
+  }
+});
+
+ipcMain.handle("update-client", async (_, customGameDir) => {
+  try {
+    const settings = loadSettings();
+    const baseDir = (customGameDir || settings.gameDir || path.join(app.getPath("appData"), ".minecraft")).trim();
+    const release = await fetchJson(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`);
+    const jarAsset = (release.assets || []).find((a) => a.name.endsWith(".jar"));
+    if (!jarAsset) {
+      return { ok: false, error: "No .jar asset in latest GitHub Release" };
+    }
+    const clientLibDir = path.join(baseDir, "libraries", "fr", "zylosh", "client", "ZyloshClient", "1.0.0");
+    const targetJar = path.join(clientLibDir, "ZyloshClient-1.0.0.jar");
+    await downloadFile(jarAsset.browser_download_url, targetJar, `Updating ${release.tag_name}...`);
+    settings.installedTag = release.tag_name;
+    saveSettings(settings);
+    return { ok: true, tag: release.tag_name };
   } catch (err) {
     return { ok: false, error: err.message };
   }
@@ -325,26 +561,24 @@ ipcMain.handle("launch-game", async (_, opts) => {
 
   try {
     const current = loadSettings();
-    const settings = { ...current, ...opts, account: current.account };
+    const settings = {
+      ...current,
+      ...opts,
+      accounts: current.accounts,
+      activeAccountKey: current.activeAccountKey,
+    };
     saveSettings(settings);
 
+    const active = getActiveAccount(settings);
     if (!cachedAuth) {
-      if (settings.account && settings.account.type === "offline") {
-        cachedAuth = Authenticator.getAuth(settings.account.name);
-      } else if (settings.account && settings.account.type === "microsoft") {
-        const refreshToken = decodeSecret(settings.account.refreshToken);
-        if (refreshToken) {
-          sendStatus("Refreshing Microsoft session...");
-          const authManager = new Auth("select_account");
-          const xboxManager = await authManager.refresh(refreshToken);
-          const token = await xboxManager.getMinecraft();
-          cachedAuth = token.mclc();
-          settings.account.refreshToken = encodeSecret(xboxManager.save());
-          saveSettings(settings);
-        } else {
-          throw new Error("Please sign in with Microsoft or select Offline mode first.");
-        }
-      } else {
+      if (!active) {
+        throw new Error("Please sign in with Microsoft or select Offline mode first.");
+      }
+      if (active.type === "microsoft") {
+        sendStatus("Refreshing Microsoft session...");
+      }
+      const res = await resolveAccountAuth(active, settings);
+      if (!res || !res.ok) {
         throw new Error("Please sign in with Microsoft or select Offline mode first.");
       }
     }
@@ -359,7 +593,8 @@ ipcMain.handle("launch-game", async (_, opts) => {
     if (fs.existsSync(devJar)) {
       fs.copyFileSync(devJar, targetJar);
       sendLog(`[Launcher] Using local build: ${devJar}`);
-    } else {
+      emitProgress(25, "Using local build...");
+    } else if (!fs.existsSync(targetJar)) {
       sendLog("[Launcher] Checking GitHub Releases for ZyloshClient...");
       const release = await fetchJson(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`);
       const jarAsset = (release.assets || []).find((a) => a.name.endsWith(".jar"));
@@ -367,19 +602,21 @@ ipcMain.handle("launch-game", async (_, opts) => {
         throw new Error("No ZyloshClient .jar asset found in the latest GitHub Release.");
       }
       sendLog(`[Launcher] Downloading ${jarAsset.name}...`);
-      await downloadFile(jarAsset.browser_download_url, targetJar);
+      await downloadFile(jarAsset.browser_download_url, targetJar, "Downloading ZyloshClient...");
+      settings.installedTag = release.tag_name;
+      saveSettings(settings);
     }
 
     const lwPath = path.join(settings.gameDir, "libraries", "net", "minecraft", "launchwrapper", "1.12", "launchwrapper-1.12.jar");
     if (!fs.existsSync(lwPath)) {
       sendLog("[Launcher] Downloading launchwrapper-1.12.jar...");
-      await downloadFile("https://libraries.minecraft.net/net/minecraft/launchwrapper/1.12/launchwrapper-1.12.jar", lwPath);
+      await downloadFile("https://libraries.minecraft.net/net/minecraft/launchwrapper/1.12/launchwrapper-1.12.jar", lwPath, "Downloading LaunchWrapper...");
     }
 
     const asmPath = path.join(settings.gameDir, "libraries", "org", "ow2", "asm", "asm-all", "5.0.3", "asm-all-5.0.3.jar");
     if (!fs.existsSync(asmPath)) {
       sendLog("[Launcher] Downloading asm-all-5.0.3.jar...");
-      await downloadFile("https://repo1.maven.org/maven2/org/ow2/asm/asm-all/5.0.3/asm-all-5.0.3.jar", asmPath);
+      await downloadFile("https://repo1.maven.org/maven2/org/ow2/asm/asm-all/5.0.3/asm-all-5.0.3.jar", asmPath, "Downloading ASM 5.0.3...");
     }
 
     const vanillaDir = path.join(settings.gameDir, "versions", "1.8.9");
@@ -411,7 +648,7 @@ ipcMain.handle("launch-game", async (_, opts) => {
 
     if (!fs.existsSync(vanillaJarPath) && baseJson.downloads?.client?.url) {
       sendLog("[Launcher] Downloading Minecraft 1.8.9 client.jar...");
-      await downloadFile(baseJson.downloads.client.url, vanillaJarPath);
+      await downloadFile(baseJson.downloads.client.url, vanillaJarPath, "Downloading Minecraft 1.8.9...");
     }
 
     sendStatus("Launching Minecraft 1.8.9...");
@@ -452,7 +689,12 @@ ipcMain.handle("launch-game", async (_, opts) => {
 
     launcher.on("debug", (e) => sendLog(`[DEBUG] ${e}`));
     launcher.on("data", (e) => sendLog(e.toString()));
-    launcher.on("progress", (e) => mainWindow?.webContents.send("launch-progress", e));
+    launcher.on("progress", (e) => {
+      if (e && e.total > 0) {
+        const pct = Math.min(100, Math.round((e.task / e.total) * 100));
+        emitProgress(pct, `${e.type || "Assets"} ${pct}%`);
+      }
+    });
     launcher.on("close", (code) => {
       sendLog(`[Launcher] Game exited with code ${code}`);
       if (settings.closeOnLaunch && mainWindow && !mainWindow.isDestroyed()) {

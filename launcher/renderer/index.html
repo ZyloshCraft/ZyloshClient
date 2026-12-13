@@ -34,7 +34,7 @@
     <nav class="rail" aria-label="Primary navigation">
       <div class="rail-top">
         <div class="rail-logo" title="ZyloshClient">
-          <img src="../../src/main/resources/assets/minecraft/soar/logo.png" width="28" height="28" alt="ZyloshClient" />
+          <img src="../assets/logo.png" width="28" height="28" alt="ZyloshClient" />
         </div>
       </div>
 
@@ -45,13 +45,19 @@
             <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6h-5v6H4a1 1 0 0 1-1-1z"/>
           </svg>
         </button>
-        <button class="rail-tab" data-tab="settings" data-index="1" title="Settings" aria-label="Settings">
+        <button class="rail-tab" data-tab="library" data-index="1" title="Packs & Profiles" aria-label="Packs and Profiles">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/>
+            <path d="M12 12l8-4.5M12 12v9M12 12 4 7.5"/>
+          </svg>
+        </button>
+        <button class="rail-tab" data-tab="settings" data-index="2" title="Settings" aria-label="Settings">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="3"/>
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
           </svg>
         </button>
-        <button class="rail-tab" data-tab="console" data-index="2" title="Console" aria-label="Console">
+        <button class="rail-tab" data-tab="console" data-index="3" title="Console" aria-label="Console">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
             <rect x="3" y="4" width="18" height="16" rx="2.5"/>
             <path d="m7.5 10 3 2.5-3 2.5M12.5 15h4"/>
@@ -60,7 +66,7 @@
       </div>
 
       <div class="rail-bottom">
-        <button id="btn-account-modal" class="avatar-btn" title="Account" aria-label="Account">
+        <button id="btn-account-modal" class="avatar-btn" title="Accounts" aria-label="Accounts">
           <img id="rail-avatar" class="rail-avatar hidden" alt="" width="32" height="32" />
           <svg id="rail-avatar-fallback" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="8" r="4"/>
@@ -89,6 +95,9 @@
                 <span class="hero-ver" id="hero-ver">v1.0.0</span>
                 <span class="status-dot" id="status-dot" title="Ready"></span>
               </div>
+              <button id="btn-update-available" class="btn-update-chip hidden" type="button">
+                Update available — Download
+              </button>
             </div>
 
             <div class="hero-right">
@@ -112,12 +121,11 @@
               <span class="card-tag" id="changelog-tag">v1.0.0</span>
             </div>
             <ul class="changelog-list">
-              <li><span class="changelog-dot"></span><span>Fixed cosmetic cape persistence &amp; bounded launcher console logs</span></li>
-              <li><span class="changelog-dot"></span><span>Added 6 Pride Flag capes (Non-Binary, Genderfluid, Aroace, Aromantic, Asexual, Bisexual)</span></li>
-              <li><span class="changelog-dot"></span><span>Redesigned Launcher with Catppuccin Mocha UI, persistent Microsoft auth, and extra launch options</span></li>
-              <li><span class="changelog-dot"></span><span>Catppuccin Mocha dark theme enabled by default (#11111B / #1E1E2E)</span></li>
-              <li><span class="changelog-dot"></span><span>Disabled VSync and unlocked default framerate cap (260 / Unlimited)</span></li>
-              <li><span class="changelog-dot"></span><span>Offline-first startup with zero external telemetry</span></li>
+              <li><span class="changelog-dot"></span><span>3D Cosmetics: Wings, Halo &amp; Bandana + Animated Zylosh Pulse cape</span></li>
+              <li><span class="changelog-dot"></span><span>9 Pride Flag capes (Lesbian, Pansexual, Progress, Non-Binary, Genderfluid, Aroace, Aromantic, Asexual, Bisexual)</span></li>
+              <li><span class="changelog-dot"></span><span>1-Click Profile Export/Import, Hitbox fill &amp; 3 new Mocha backgrounds</span></li>
+              <li><span class="changelog-dot"></span><span>Multi-account switcher, Resource Packs &amp; Profiles manager, real update progress</span></li>
+              <li><span class="changelog-dot"></span><span>Catppuccin Mocha theme, VSync off (260 FPS), offline-first startup</span></li>
             </ul>
           </div>
 
@@ -147,6 +155,33 @@
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12 4 7.5"/></svg>
                 <span>Resource Packs</span>
               </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- LIBRARY VIEW (RESOURCE PACKS, PROFILES & UPDATES) -->
+      <section id="view-library" class="view">
+        <div class="bento-grid">
+          <div class="bento-card">
+            <div class="card-header">
+              <h2>Resource Packs</h2>
+              <button id="btn-refresh-lib" class="btn-inline" type="button">Refresh</button>
+            </div>
+            <div id="packs-list" class="lib-list"></div>
+          </div>
+
+          <div class="bento-card">
+            <div class="card-header">
+              <h2>ZyloshClient Profiles</h2>
+              <button id="btn-check-updates" class="btn-inline" type="button">Check updates</button>
+            </div>
+            <div id="profiles-list" class="lib-list"></div>
+            <div id="lib-update-progress" class="lib-update-box hidden">
+              <div class="hero-progress-track">
+                <div id="lib-progress-fill" class="hero-progress-fill"></div>
+              </div>
+              <span id="lib-progress-label" class="lib-progress-label">Checking...</span>
             </div>
           </div>
         </div>
@@ -233,34 +268,29 @@
     </main>
   </div>
 
-  <!-- ACCOUNT MODAL -->
+  <!-- MULTI-ACCOUNT MODAL -->
   <div id="account-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
     <div class="modal-card">
       <div class="modal-header">
-        <h3 id="modal-title">Account</h3>
+        <h3 id="modal-title">Accounts</h3>
         <button id="btn-close-modal" class="win-btn" aria-label="Close modal">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
             <path d="M18 6 6 18M6 6l12 12"/>
           </svg>
         </button>
       </div>
-      <div class="modal-account-summary">
-        <img id="modal-avatar" class="rail-avatar hidden" alt="" width="32" height="32" />
-        <div>
-          <div id="account-name" class="modal-acc-name">Not signed in</div>
-          <div id="account-mode" class="modal-acc-mode">Choose Microsoft or Offline below</div>
-        </div>
-      </div>
+
+      <div id="accounts-list" class="accounts-list"></div>
+
       <div class="modal-actions">
         <button id="btn-ms-login" class="btn-ms">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg>
-          <span>Sign in with Microsoft</span>
+          <span>Add Microsoft account</span>
         </button>
         <div class="offline-row">
           <input id="offline-name" type="text" maxlength="16" placeholder="Offline username" aria-label="Offline username" />
-          <button id="btn-offline" class="btn-offline">Offline</button>
+          <button id="btn-offline" class="btn-offline">Add offline</button>
         </div>
-        <button id="btn-logout" class="btn-signout hidden">Sign out</button>
       </div>
     </div>
   </div>

@@ -24,12 +24,11 @@ public class ChangelogManager {
 	}
 	
 	private void loadChangelog() {
+		changelogs.add(new Changelog("Added 3D Cosmetics: Wings, Halo, and Bandana + Animated Zylosh Pulse cape", ChangelogType.ADDED));
+		changelogs.add(new Changelog("Added Lesbian, Pansexual, and Progress Pride capes + Zylosh signature cape", ChangelogType.ADDED));
+		changelogs.add(new Changelog("Added 1-Click Profile Export/Import (clipboard), HitBox fill, and 3 Mocha backgrounds", ChangelogType.ADDED));
+		changelogs.add(new Changelog("Launcher: Multi-account switcher, Packs & Profiles manager, live download progress, and Windows .exe installer", ChangelogType.ADDED));
 		changelogs.add(new Changelog("Fixed cosmetic cape persistence across restarts", ChangelogType.FIXED));
-		changelogs.add(new Changelog("Added 6 Pride Flag capes (Non-Binary, Genderfluid, Aroace, Aromantic, Asexual, Bisexual)", ChangelogType.ADDED));
-		changelogs.add(new Changelog("Redesigned Launcher with Catppuccin Mocha UI, persistent Microsoft auth, and extra launch options", ChangelogType.ADDED));
-		changelogs.add(new Changelog("Catppuccin Mocha dark theme enabled by default (#11111B / #1E1E2E)", ChangelogType.ADDED));
-		changelogs.add(new Changelog("Disabled VSync and unlocked default framerate cap (260 / Unlimited)", ChangelogType.FIXED));
-		changelogs.add(new Changelog("Offline-first startup with zero external telemetry", ChangelogType.FIXED));
 	}
 
 	public CopyOnWriteArrayList<Changelog> getChangelogs() {

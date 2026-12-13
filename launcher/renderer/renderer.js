@@ -4,15 +4,25 @@ const tabs = document.querySelectorAll(".rail-tab");
 const railIndicator = $("rail-indicator");
 const views = {
   home: $("view-home"),
+  library: $("view-library"),
   settings: $("view-settings"),
   console: $("view-console"),
 };
 
 const statusDot = $("status-dot");
 const btnPlay = $("btn-play");
+const btnUpdateAvailable = $("btn-update-available");
 const heroProgressWrap = $("hero-progress-wrap");
 const heroProgressLabel = $("hero-progress-label");
 const progressFill = $("progress-fill");
+
+const packsList = $("packs-list");
+const profilesList = $("profiles-list");
+const btnRefreshLib = $("btn-refresh-lib");
+const btnCheckUpdates = $("btn-check-updates");
+const libUpdateBox = $("lib-update-progress");
+const libProgressFill = $("lib-progress-fill");
+const libProgressLabel = $("lib-progress-label");
 
 const ramSlider = $("ram-slider");
 const ramValue = $("ram-value");
@@ -42,12 +52,9 @@ const btnRailLogout = $("btn-rail-logout");
 const railAvatar = $("rail-avatar");
 const railAvatarFallback = $("rail-avatar-fallback");
 const railAccountDot = $("rail-account-dot");
-const modalAvatar = $("modal-avatar");
-const accountName = $("account-name");
-const accountMode = $("account-mode");
+const accountsListEl = $("accounts-list");
 const btnMsLogin = $("btn-ms-login");
 const btnOffline = $("btn-offline");
-const btnLogout = $("btn-logout");
 const offlineName = $("offline-name");
 const toastEl = $("toast");
 
@@ -55,6 +62,8 @@ let toastTimer = null;
 const MAX_LOG_LINES = 500;
 let logLines = [];
 let logFlushPending = false;
+let currentAccounts = [];
+let currentActiveKey = null;
 
 function switchTab(tabName) {
   tabs.forEach((t) => {
@@ -74,6 +83,9 @@ function switchTab(tabName) {
       el.classList.remove("active");
     }
   });
+  if (tabName === "library") {
+    refreshLibrary();
+  }
 }
 
 tabs.forEach((tab) => {
@@ -121,29 +133,181 @@ function appendLog(line) {
   }
 }
 
-function renderAccount(account) {
-  if (!account) {
-    accountName.textContent = "Not signed in";
-    accountMode.textContent = "Choose Microsoft or Offline below";
+function renderAccountsState(activeAccount, accounts = []) {
+  currentAccounts = accounts || [];
+  currentActiveKey = activeAccount ? activeAccount.key : null;
+
+  if (!activeAccount) {
     railAvatar.classList.add("hidden");
-    modalAvatar.classList.add("hidden");
     railAvatarFallback.classList.remove("hidden");
     railAccountDot.classList.remove("online");
-    btnLogout.classList.add("hidden");
     btnRailLogout.classList.add("hidden");
   } else {
-    accountName.textContent = account.name;
-    accountMode.textContent = account.type === "microsoft" ? "Microsoft account" : "Offline profile";
     railAccountDot.classList.add("online");
-    btnLogout.classList.remove("hidden");
     btnRailLogout.classList.remove("hidden");
-    if (account.uuid) {
-      const url = `https://mc-heads.net/avatar/${account.uuid}/32`;
-      railAvatar.src = url;
-      modalAvatar.src = url;
+    if (activeAccount.uuid) {
+      railAvatar.src = `https://mc-heads.net/avatar/${activeAccount.uuid}/32`;
       railAvatar.classList.remove("hidden");
-      modalAvatar.classList.remove("hidden");
       railAvatarFallback.classList.add("hidden");
+    }
+  }
+
+  accountsListEl.innerHTML = "";
+  if (currentAccounts.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "lib-empty";
+    empty.textContent = "No saved accounts yet";
+    accountsListEl.appendChild(empty);
+    return;
+  }
+
+  for (const acc of currentAccounts) {
+    const item = document.createElement("div");
+    item.className = `acc-item${acc.key === currentActiveKey ? " active" : ""}`;
+
+    const left = document.createElement("div");
+    left.className = "acc-item-left";
+    const img = document.createElement("img");
+    img.className = "rail-avatar";
+    img.width = 28;
+    img.height = 28;
+    img.src = `https://mc-heads.net/avatar/${acc.uuid || "MHF_Steve"}/28`;
+    img.alt = "";
+
+    const info = document.createElement("div");
+    const n = document.createElement("div");
+    n.className = "modal-acc-name";
+    n.textContent = acc.name;
+    const m = document.createElement("div");
+    m.className = "modal-acc-mode";
+    m.textContent = `${acc.type === "microsoft" ? "Microsoft" : "Offline"}${acc.key === currentActiveKey ? " • Active" : ""}`;
+    info.appendChild(n);
+    info.appendChild(m);
+    left.appendChild(img);
+    left.appendChild(info);
+
+    const rm = document.createElement("button");
+    rm.className = "acc-remove";
+    rm.title = "Remove account";
+    rm.textContent = "✕";
+    rm.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      const updated = await window.zylosh.removeAccount(acc.key);
+      renderAccountsState(updated.account, updated.accounts);
+    });
+
+    item.appendChild(left);
+    item.appendChild(rm);
+    item.addEventListener("click", async () => {
+      if (acc.key === currentActiveKey) return;
+      setStatus("Switching account");
+      const res = await window.zylosh.switchAccount(acc.key);
+      if (res.ok && res.account) {
+        renderAccountsState(res.account, res.accounts || currentAccounts);
+        showToast(`Switched to ${res.account.name}`);
+      } else {
+        showToast(res.reason || "Failed to switch account");
+      }
+      setStatus("Ready");
+    });
+
+    accountsListEl.appendChild(item);
+  }
+}
+
+async function refreshLibrary() {
+  const data = await window.zylosh.listLibrary(gameDir.value);
+
+  packsList.innerHTML = "";
+  if (!data.packs || data.packs.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "lib-empty";
+    empty.textContent = "No resource packs found in .minecraft/resourcepacks";
+    packsList.appendChild(empty);
+  } else {
+    for (const pack of data.packs) {
+      const row = document.createElement("div");
+      row.className = "lib-row";
+      const info = document.createElement("div");
+      info.className = "lib-row-info";
+      const title = document.createElement("div");
+      title.className = "lib-row-title";
+      title.textContent = pack.name;
+      const sub = document.createElement("div");
+      sub.className = "lib-row-sub";
+      sub.textContent = pack.enabled ? "Enabled" : "Disabled";
+      info.appendChild(title);
+      info.appendChild(sub);
+
+      const label = document.createElement("label");
+      label.className = "toggle-row";
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.className = "toggle-input";
+      input.checked = pack.enabled;
+      const track = document.createElement("span");
+      track.className = "toggle-track";
+      input.addEventListener("change", async () => {
+        await window.zylosh.toggleResourcePack(gameDir.value, pack.name);
+        sub.textContent = input.checked ? "Enabled" : "Disabled";
+      });
+      label.appendChild(input);
+      label.appendChild(track);
+
+      row.appendChild(info);
+      row.appendChild(label);
+      packsList.appendChild(row);
+    }
+  }
+
+  profilesList.innerHTML = "";
+  if (!data.profiles || data.profiles.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "lib-empty";
+    empty.textContent = "No ZyloshClient profiles saved yet";
+    profilesList.appendChild(empty);
+  } else {
+    for (const prof of data.profiles) {
+      const row = document.createElement("div");
+      row.className = "lib-row";
+      const info = document.createElement("div");
+      info.className = "lib-row-info";
+      const title = document.createElement("div");
+      title.className = "lib-row-title";
+      title.textContent = prof.name;
+      const sub = document.createElement("div");
+      sub.className = "lib-row-sub";
+      sub.textContent = `${prof.enabledMods} mods${prof.isDefault ? " • Active default" : ""}`;
+      info.appendChild(title);
+      info.appendChild(sub);
+
+      const actions = document.createElement("div");
+      actions.className = "lib-row-actions";
+      if (!prof.isDefault) {
+        const applyBtn = document.createElement("button");
+        applyBtn.className = "btn-inline";
+        applyBtn.textContent = "Use";
+        applyBtn.addEventListener("click", async () => {
+          const res = await window.zylosh.activateProfile(gameDir.value, prof.fileName);
+          if (res.ok) {
+            showToast(`Applied ${prof.name}`);
+            refreshLibrary();
+          }
+        });
+        const delBtn = document.createElement("button");
+        delBtn.className = "btn-inline danger";
+        delBtn.textContent = "Delete";
+        delBtn.addEventListener("click", async () => {
+          await window.zylosh.deleteProfile(gameDir.value, prof.fileName);
+          showToast(`Deleted ${prof.name}`);
+          refreshLibrary();
+        });
+        actions.appendChild(applyBtn);
+        actions.appendChild(delBtn);
+      }
+      row.appendChild(info);
+      row.appendChild(actions);
+      profilesList.appendChild(row);
     }
   }
 }
@@ -223,14 +387,38 @@ $("btn-dir-zylosh").addEventListener("click", () => window.zylosh.openFolder("zy
 $("btn-dir-shots").addEventListener("click", () => window.zylosh.openFolder("screenshots", gameDir.value));
 $("btn-dir-packs").addEventListener("click", () => window.zylosh.openFolder("resourcepacks", gameDir.value));
 
+btnRefreshLib.addEventListener("click", refreshLibrary);
+
+async function runClientUpdate() {
+  libUpdateBox.classList.remove("hidden");
+  heroProgressWrap.classList.remove("hidden");
+  libProgressLabel.textContent = "Checking GitHub Releases...";
+  const res = await window.zylosh.updateClient(gameDir.value);
+  if (res.ok) {
+    showToast(`Updated to ${res.tag}`);
+    btnUpdateAvailable.classList.add("hidden");
+    releaseBadge.textContent = res.tag;
+    heroVer.textContent = res.tag;
+  } else {
+    showToast(res.error || "Update failed");
+  }
+  setTimeout(() => {
+    libUpdateBox.classList.add("hidden");
+    heroProgressWrap.classList.add("hidden");
+  }, 1500);
+}
+
+btnCheckUpdates.addEventListener("click", runClientUpdate);
+btnUpdateAvailable.addEventListener("click", runClientUpdate);
+
 btnMsLogin.addEventListener("click", async () => {
   try {
     setStatus("Signing in");
-    const account = await window.zylosh.loginMicrosoft();
-    renderAccount(account);
+    const payload = await window.zylosh.loginMicrosoft();
+    renderAccountsState(payload.account, payload.accounts);
     setStatus("Ready");
     accountModal.classList.add("hidden");
-    showToast(`Signed in as ${account.name}`);
+    showToast(`Signed in as ${payload.account.name}`);
   } catch (err) {
     appendLog(`[AUTH ERROR] ${err.message}`);
     setStatus("Auth failed");
@@ -238,26 +426,24 @@ btnMsLogin.addEventListener("click", async () => {
 });
 
 btnOffline.addEventListener("click", async () => {
-  const account = await window.zylosh.loginOffline(offlineName.value);
-  renderAccount(account);
+  const payload = await window.zylosh.loginOffline(offlineName.value);
+  renderAccountsState(payload.account, payload.accounts);
+  offlineName.value = "";
   accountModal.classList.add("hidden");
-  showToast(`Offline profile: ${account.name}`);
+  showToast(`Switched to ${payload.account.name}`);
 });
 
-async function handleLogout() {
-  await window.zylosh.logout();
-  renderAccount(null);
+btnRailLogout.addEventListener("click", async () => {
+  const payload = await window.zylosh.logout();
+  renderAccountsState(payload.account, payload.accounts);
   showToast("Signed out");
-}
-
-btnLogout.addEventListener("click", handleLogout);
-btnRailLogout.addEventListener("click", handleLogout);
+});
 
 btnPlay.addEventListener("click", async () => {
   btnPlay.disabled = true;
   heroProgressWrap.classList.remove("hidden");
   heroProgressLabel.textContent = "Preparing...";
-  progressFill.style.width = "12%";
+  progressFill.style.width = "10%";
 
   const res = await window.zylosh.launchGame(collectSettings());
 
@@ -294,6 +480,11 @@ window.zylosh.onProgress((data) => {
   if (data && data.total > 0) {
     const pct = Math.min(100, Math.round((data.task / data.total) * 100));
     progressFill.style.width = `${pct}%`;
+    libProgressFill.style.width = `${pct}%`;
+    if (data.label) {
+      heroProgressLabel.textContent = data.label;
+      libProgressLabel.textContent = data.label;
+    }
   }
 });
 
@@ -309,13 +500,13 @@ window.zylosh.onProgress((data) => {
   toggleFullscreen.checked = Boolean(settings.fullscreen);
   toggleCloseOnLaunch.checked = Boolean(settings.closeOnLaunch);
   toggleAutoConsole.checked = settings.autoSwitchConsole !== false;
-  renderAccount(settings.account);
+  renderAccountsState(settings.account, settings.accounts);
 
   if (settings.account) {
     setStatus("Restoring session");
     const restored = await window.zylosh.restoreSession();
     if (restored.ok && restored.account) {
-      renderAccount(restored.account);
+      renderAccountsState(restored.account, currentAccounts);
     } else if (restored.reason) {
       appendLog(`[AUTH] Session expired (${restored.reason}). Please sign in again.`);
     }
@@ -327,5 +518,9 @@ window.zylosh.onProgress((data) => {
     releaseBadge.textContent = rel.tag;
     heroVer.textContent = rel.tag;
     changelogTag.textContent = rel.tag;
+    if (rel.tag !== rel.installedTag && rel.jarUrl) {
+      btnUpdateAvailable.textContent = `Update available (${rel.tag}) — Download`;
+      btnUpdateAvailable.classList.remove("hidden");
+    }
   }
 })();

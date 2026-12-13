@@ -21,6 +21,7 @@ public class ModManager {
 		mods.add(new ArrayListMod());
 		mods.add(new AsyncScreenshotMod());
 		mods.add(new AutoTextMod());
+		mods.add(new BandanaMod());
 		mods.add(new BlockInfoMod());
 		mods.add(new BlockOverlayMod());
 		mods.add(new BloodParticlesMod());
@@ -63,6 +64,7 @@ public class ModManager {
 		mods.add(new GlintColorMod());
 		mods.add(new InternalSettingsMod());
 		mods.add(new GodbridgeAssistMod());
+		mods.add(new HaloMod());
 		mods.add(new HealthDisplayMod());
 		mods.add(new HitBoxMod());
 		mods.add(new HitColorMod());
@@ -134,6 +136,7 @@ public class ModManager {
 		mods.add(new WaypointMod());
 		mods.add(new WeatherChangerMod());
 		mods.add(new WeatherDisplayMod());
+		mods.add(new WingsMod());
 		mods.add(new ZoomMod());
 	}
 	

@@ -9,6 +9,7 @@ import javax.imageio.ImageIO;
 
 import me.eldodebug.soar.Glide;
 import me.eldodebug.soar.logger.GlideLogger;
+import me.eldodebug.soar.management.cape.impl.AnimatedCape;
 import me.eldodebug.soar.management.cape.impl.Cape;
 import me.eldodebug.soar.management.cape.impl.CustomCape;
 import me.eldodebug.soar.management.cape.impl.NormalCape;
@@ -58,9 +59,12 @@ public class CapeManager {
 		add("Italy", "flag/italy-sample.png", "flag/italy.png", CapeCategory.FLAG);
 		add("Japan", "flag/japan-sample.png", "flag/japan.png", CapeCategory.FLAG);
 		add("Korea", "flag/korean-sample.png", "flag/korean.png", CapeCategory.FLAG);
+		add("Lesbian", "flag/lesbian-sample.png", "flag/lesbian.png", CapeCategory.FLAG);
 		add("LGBT", "flag/lgbt-sample.png", "flag/lgbt.png", CapeCategory.FLAG);
 		add("NATO", "flag/nato-sample.png", "flag/nato.png", CapeCategory.FLAG);
 		add("Non-Binary", "flag/nonbinary-sample.png", "flag/nonbinary.png", CapeCategory.FLAG);
+		add("Pansexual", "flag/pansexual-sample.png", "flag/pansexual.png", CapeCategory.FLAG);
+		add("Progress", "flag/progress-sample.png", "flag/progress.png", CapeCategory.FLAG);
 		add("Scotland", "flag/scotland-sample.png", "flag/scotland.png", CapeCategory.FLAG);
 		add("Trans", "flag/trans-sample.png", "flag/trans.png", CapeCategory.FLAG);
 		add("Ukraine", "flag/ukraine-sample.png", "flag/ukraine.png", CapeCategory.FLAG);
@@ -79,6 +83,19 @@ public class CapeManager {
 		add("Skylight", "soar/skylight-sample.png", "soar/skylight.png", CapeCategory.SOAR);
 		add("Sour Apple", "soar/sourapple-sample.png", "soar/sourapple.png", CapeCategory.SOAR);
 		add("Glide", "soar/glide-sample.png", "soar/glide.png", CapeCategory.SOAR);
+		add("Zylosh", "soar/zylosh-sample.png", "soar/zylosh.png", CapeCategory.SOAR);
+		capes.add(new AnimatedCape(
+			"Zylosh Pulse",
+			new ResourceLocation("soar/cosmetics/cape/soar/zylosh-anim-sample.png"),
+			new ResourceLocation[] {
+				new ResourceLocation("soar/cosmetics/cape/soar/zylosh_anim_0.png"),
+				new ResourceLocation("soar/cosmetics/cape/soar/zylosh_anim_1.png"),
+				new ResourceLocation("soar/cosmetics/cape/soar/zylosh_anim_2.png"),
+				new ResourceLocation("soar/cosmetics/cape/soar/zylosh_anim_3.png")
+			},
+			220L,
+			CapeCategory.SOAR
+		));
 
 		add("Aurora", "cartoon/aurora-sample.png", "cartoon/aurora.png", CapeCategory.CARTOON);
 		add("Beach Girl", "cartoon/beachgirl-sample.png", "cartoon/beachgirl.png", CapeCategory.CARTOON);

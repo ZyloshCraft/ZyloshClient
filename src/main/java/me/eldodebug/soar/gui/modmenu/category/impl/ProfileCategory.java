@@ -1,7 +1,15 @@
 package me.eldodebug.soar.gui.modmenu.category.impl;
 
 import java.awt.Color;
+import java.awt.Toolkit;
+import java.awt.datatransfer.DataFlavor;
+import java.awt.datatransfer.StringSelection;
 import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+
+import com.google.gson.Gson;
+import com.google.gson.JsonObject;
 
 import org.lwjgl.input.Keyboard;
 
@@ -18,6 +26,7 @@ import me.eldodebug.soar.management.mods.ModManager;
 import me.eldodebug.soar.management.nanovg.NanoVGManager;
 import me.eldodebug.soar.management.nanovg.font.Fonts;
 import me.eldodebug.soar.management.nanovg.font.LegacyIcon;
+import me.eldodebug.soar.management.notification.NotificationType;
 import me.eldodebug.soar.management.profile.Profile;
 import me.eldodebug.soar.management.profile.ProfileIcon;
 import me.eldodebug.soar.management.profile.ProfileManager;
@@ -105,7 +114,14 @@ public class ProfileCategory extends Category {
 			
 			offsetX+=textWidth + 28;
 		}
-		
+
+		// One-click Import from clipboard button
+		float importW = nvg.getTextWidth("Import", 9, Fonts.MEDIUM) + 28;
+		float importX = this.getX() + this.getWidth() - 15 - importW;
+		nvg.drawRoundedRect(importX, this.getY() + offsetY - 3, importW, 16, 6, palette.getBackgroundColor(ColorType.DARK));
+		nvg.drawText(LegacyIcon.DOWNLOAD, importX + 7, this.getY() + offsetY + 0.5F, accentColor.getColor1(), 9, Fonts.LEGACYICON);
+		nvg.drawText("Import", importX + 20, this.getY() + offsetY + 1.5F, palette.getFontColor(ColorType.DARK), 9, Fonts.MEDIUM);
+
 		offsetX = 0;
 		offsetY = offsetY + 23;
 		
@@ -135,6 +151,7 @@ public class ProfileCategory extends Category {
 				nvg.drawText(LegacyIcon.STAR_FILL, this.getX() + 62 + offsetX, this.getY() + 29 + offsetY, palette.getMaterialYellow((int) (p.getStarAnimation().getValue() * 255)), 11, Fonts.LEGACYICON);
 				
 				nvg.drawText(LegacyIcon.TRASH, this.getX() + 62 + 14 + offsetX, this.getY() + 29 + offsetY, palette.getMaterialRed(), 11, Fonts.LEGACYICON);
+				nvg.drawText(LegacyIcon.COPY, this.getX() + 62 + 28 + offsetX, this.getY() + 29 + offsetY, accentColor.getColor1(), 11, Fonts.LEGACYICON);
 			}
 			
 			offsetX+=133;
@@ -257,6 +274,12 @@ public class ProfileCategory extends Category {
 				offsetX+=textWidth + 28;
 			}
 			
+			float importW = nvg.getTextWidth("Import", 9, Fonts.MEDIUM) + 28;
+			float importX = this.getX() + this.getWidth() - 15 - importW;
+			if(MouseUtils.isInside(mouseX, mouseY, importX, this.getY() + offsetY - 3, importW, 16) && mouseButton == 0) {
+				importProfileFromClipboard(profileManager, fileManager);
+			}
+
 			offsetX = 0;
 			offsetY = offsetY + 23;
 			
@@ -270,6 +293,7 @@ public class ProfileCategory extends Category {
 					
 					boolean favorite = MouseUtils.isInside(mouseX, mouseY, this.getX() + 61 + offsetX, this.getY() + 28 + offsetY, 13, 13);
 					boolean delete = MouseUtils.isInside(mouseX, mouseY, this.getX() + 62 + 13 + offsetX, this.getY() + 28 + offsetY, 13, 13);
+					boolean export = MouseUtils.isInside(mouseX, mouseY, this.getX() + 62 + 27 + offsetX, this.getY() + 28 + offsetY, 13, 13);
 					boolean inside = MouseUtils.isInside(mouseX, mouseY, this.getX() + 15 + offsetX, this.getY() + offsetY, 123, 46);
 					
 					if(inside) {
@@ -277,7 +301,7 @@ public class ProfileCategory extends Category {
 						if(p.getId() == 999 && inside) {
 							openProfile = true;
 							this.setCanClose(false);
-						} else if(!favorite && !delete) {
+						} else if(!favorite && !delete && !export) {
 							modManager.disableAll();
 							profileManager.load(p.getJsonFile());
 						}
@@ -297,6 +321,10 @@ public class ProfileCategory extends Category {
 						
 						if(delete) {
 							profileManager.delete(p);
+						}
+
+						if(export) {
+							exportProfileToClipboard(p);
 						}
 					}
 				}
@@ -344,5 +372,42 @@ public class ProfileCategory extends Category {
 		}
 		
 		return false;
+	}
+
+	private void exportProfileToClipboard(Profile p) {
+		try {
+			byte[] bytes = Files.readAllBytes(p.getJsonFile().toPath());
+			String json = new String(bytes, StandardCharsets.UTF_8);
+			Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(json), null);
+			Glide.getInstance().getNotificationManager().post("Profile", "Exported \"" + p.getName() + "\" to clipboard", NotificationType.SUCCESS);
+		} catch (Exception e) {
+			Glide.getInstance().getNotificationManager().post("Profile", "Failed to export profile", NotificationType.ERROR);
+		}
+	}
+
+	private void importProfileFromClipboard(ProfileManager profileManager, FileManager fileManager) {
+		try {
+			String data = (String) Toolkit.getDefaultToolkit().getSystemClipboard().getData(DataFlavor.stringFlavor);
+			if (data == null || data.trim().isEmpty()) {
+				Glide.getInstance().getNotificationManager().post("Profile", "Clipboard is empty", NotificationType.WARNING);
+				return;
+			}
+			JsonObject obj = new Gson().fromJson(data, JsonObject.class);
+			if (obj == null || !obj.has("Mods") || !obj.has("Appearance")) {
+				Glide.getInstance().getNotificationManager().post("Profile", "Invalid profile JSON in clipboard", NotificationType.ERROR);
+				return;
+			}
+			int idx = 1;
+			File outFile = new File(fileManager.getProfileDir(), "Imported_" + idx + ".json");
+			while (outFile.exists()) {
+				idx++;
+				outFile = new File(fileManager.getProfileDir(), "Imported_" + idx + ".json");
+			}
+			Files.write(outFile.toPath(), data.getBytes(StandardCharsets.UTF_8));
+			profileManager.loadProfiles(false);
+			Glide.getInstance().getNotificationManager().post("Profile", "Imported \"" + outFile.getName().replace(".json", "") + "\"", NotificationType.SUCCESS);
+		} catch (Exception e) {
+			Glide.getInstance().getNotificationManager().post("Profile", "Failed to import profile", NotificationType.ERROR);
+		}
 	}
 }

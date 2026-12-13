@@ -302,7 +302,7 @@ body {
 .hero-bg {
   position: absolute;
   inset: 0;
-  background-image: url("../../src/main/resources/assets/minecraft/soar/mainmenu/background-night.png");
+  background-image: url("../assets/hero-bg.png");
   background-size: cover;
   background-position: center;
   opacity: 0.45;
@@ -328,7 +328,7 @@ body {
 .hero-left {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
 
 .hero-title-row {
@@ -366,6 +366,23 @@ body {
 
 .status-dot.error {
   background-color: var(--red);
+}
+
+.btn-update-chip {
+  width: fit-content;
+  border: 1px solid rgba(180, 190, 254, 0.3);
+  background-color: rgba(180, 190, 254, 0.14);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+
+.btn-update-chip:hover {
+  background-color: rgba(180, 190, 254, 0.24);
 }
 
 .hero-right {
@@ -410,7 +427,7 @@ body {
 }
 
 .hero-progress-wrap {
-  width: 180px;
+  width: 220px;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -427,13 +444,14 @@ body {
   height: 100%;
   width: 0%;
   background-color: var(--accent);
-  transition: width 180ms ease;
+  transition: width 160ms ease;
 }
 
 .hero-progress-label {
   font-size: 11px;
   color: var(--text-secondary);
   text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Bento Grid */
@@ -462,6 +480,7 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  flex-shrink: 0;
 }
 
 .card-header h2 {
@@ -483,20 +502,27 @@ body {
   border-radius: 999px;
 }
 
-.changelog-list {
+.changelog-list,
+.lib-list {
   list-style: none;
   display: flex;
   flex-direction: column;
   gap: 10px;
   overflow-y: auto;
   padding-right: 4px;
+  flex: 1;
+  min-height: 0;
 }
 
-.changelog-list::-webkit-scrollbar {
+.changelog-list::-webkit-scrollbar,
+.lib-list::-webkit-scrollbar,
+.accounts-list::-webkit-scrollbar {
   width: 6px;
 }
 
-.changelog-list::-webkit-scrollbar-thumb {
+.changelog-list::-webkit-scrollbar-thumb,
+.lib-list::-webkit-scrollbar-thumb,
+.accounts-list::-webkit-scrollbar-thumb {
   background: rgba(205, 214, 244, 0.14);
   border-radius: 6px;
 }
@@ -547,6 +573,64 @@ body {
 
 .folder-btn:active {
   transform: scale(0.985);
+}
+
+/* Library rows */
+.lib-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  background-color: var(--bg-canvas);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.lib-row-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.lib-row-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lib-row-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.lib-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.lib-empty {
+  color: var(--text-muted);
+  font-size: 12px;
+  padding: 12px 0;
+}
+
+.lib-update-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.lib-progress-label {
+  font-size: 11px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
 }
 
 /* Settings View */
@@ -688,13 +772,17 @@ input[type="range"] {
   color: var(--accent);
   font-size: 12px;
   cursor: pointer;
-  padding: 2px 6px;
+  padding: 4px 8px;
   border-radius: 6px;
   transition: background-color 140ms ease;
 }
 
 .btn-inline:hover {
   background-color: var(--bg-elevated);
+}
+
+.btn-inline.danger {
+  color: var(--red);
 }
 
 /* Console View */
@@ -739,7 +827,7 @@ input[type="range"] {
   border-radius: 8px;
 }
 
-/* Account Modal */
+/* Multi-Account Modal */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -768,7 +856,8 @@ input[type="range"] {
 }
 
 .modal-card {
-  width: 360px;
+  width: 390px;
+  max-height: 80vh;
   background-color: var(--bg-card);
   border: 1px solid var(--border-strong);
   border-radius: 14px;
@@ -790,14 +879,40 @@ input[type="range"] {
   font-weight: 600;
 }
 
-.modal-account-summary {
+.accounts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.acc-item {
   display: flex;
   align-items: center;
-  gap: 12px;
+  justify-content: space-between;
+  gap: 10px;
   background-color: var(--bg-canvas);
   border: 1px solid var(--border);
   border-radius: 10px;
-  padding: 10px 12px;
+  padding: 8px 10px;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.acc-item:hover {
+  background-color: var(--bg-elevated);
+}
+
+.acc-item.active {
+  border-color: var(--accent);
+}
+
+.acc-item-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
 }
 
 .modal-acc-name {
@@ -808,6 +923,21 @@ input[type="range"] {
 .modal-acc-mode {
   font-size: 11px;
   color: var(--text-muted);
+}
+
+.acc-remove {
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.acc-remove:hover {
+  background-color: rgba(243, 139, 168, 0.14);
+  color: var(--red);
 }
 
 .modal-actions {
@@ -854,20 +984,6 @@ input[type="range"] {
 
 .btn-offline:hover {
   background-color: var(--bg-elevated);
-}
-
-.btn-signout {
-  height: 34px;
-  border-radius: 8px;
-  border: none;
-  background: transparent;
-  color: var(--red);
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.btn-signout:hover {
-  background-color: rgba(243, 139, 168, 0.12);
 }
 
 .hidden {

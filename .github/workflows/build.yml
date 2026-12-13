@@ -33,9 +33,34 @@ jobs:
           name: ZyloshClient
           path: build/libs/ZyloshClient-*.jar
 
-      - name: Publish GitHub Release
+      - name: Publish Client JAR to GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           files: build/libs/ZyloshClient-*.jar
           generate_release_notes: true
+
+  build-launcher:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: windows-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install and build Windows installer
+        working-directory: launcher
+        run: npm ci && npm run build
+
+      - name: Publish Launcher Installer to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: launcher/dist/*.exe
