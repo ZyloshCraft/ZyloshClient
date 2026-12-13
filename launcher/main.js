@@ -517,13 +517,43 @@ ipcMain.handle("delete-profile", (_, customGameDir, fileName) => {
   return { ok: true };
 });
 
+async function fetchLatestRelease() {
+  try {
+    return await fetchJson(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`);
+  } catch (err) {
+    if (String(err.message).includes("404")) {
+      try {
+        const list = await fetchJson(`https://api.github.com/repos/${GITHUB_REPO}/releases?per_page=1`);
+        if (Array.isArray(list) && list.length > 0) {
+          return list[0];
+        }
+        return null;
+      } catch (_) {
+        return null;
+      }
+    }
+    throw err;
+  }
+}
+
 ipcMain.handle("check-release", async () => {
   try {
-    const release = await fetchJson(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`);
-    const jarAsset = (release.assets || []).find((a) => a.name.endsWith(".jar"));
     const settings = loadSettings();
+    const release = await fetchLatestRelease();
+    if (!release) {
+      return {
+        ok: true,
+        noReleases: true,
+        tag: settings.installedTag || "v1.0.0",
+        installedTag: settings.installedTag || "v1.0.0",
+        jarUrl: null,
+        jarName: null,
+      };
+    }
+    const jarAsset = (release.assets || []).find((a) => a.name.endsWith(".jar"));
     return {
       ok: true,
+      noReleases: false,
       tag: release.tag_name,
       installedTag: settings.installedTag || "v1.0.0",
       url: release.html_url,
@@ -539,7 +569,10 @@ ipcMain.handle("update-client", async (_, customGameDir) => {
   try {
     const settings = loadSettings();
     const baseDir = (customGameDir || settings.gameDir || path.join(app.getPath("appData"), ".minecraft")).trim();
-    const release = await fetchJson(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`);
+    const release = await fetchLatestRelease();
+    if (!release) {
+      return { ok: false, error: "No GitHub Release published yet" };
+    }
     const jarAsset = (release.assets || []).find((a) => a.name.endsWith(".jar"));
     if (!jarAsset) {
       return { ok: false, error: "No .jar asset in latest GitHub Release" };
@@ -596,7 +629,10 @@ ipcMain.handle("launch-game", async (_, opts) => {
       emitProgress(25, "Using local build...");
     } else if (!fs.existsSync(targetJar)) {
       sendLog("[Launcher] Checking GitHub Releases for ZyloshClient...");
-      const release = await fetchJson(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`);
+      const release = await fetchLatestRelease();
+      if (!release) {
+        throw new Error("No GitHub Release published yet. Push a v* tag (e.g. v1.0.0) to publish ZyloshClient.jar.");
+      }
       const jarAsset = (release.assets || []).find((a) => a.name.endsWith(".jar"));
       if (!jarAsset) {
         throw new Error("No ZyloshClient .jar asset found in the latest GitHub Release.");

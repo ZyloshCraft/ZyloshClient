@@ -24,6 +24,7 @@ public class ChangelogManager {
 	}
 	
 	private void loadChangelog() {
+		changelogs.add(new Changelog("Launcher: directional tab animations & graceful GitHub Releases fallback", ChangelogType.ADDED));
 		changelogs.add(new Changelog("Added 3D Cosmetics: Wings, Halo, and Bandana + Animated Zylosh Pulse cape", ChangelogType.ADDED));
 		changelogs.add(new Changelog("Added Lesbian, Pansexual, and Progress Pride capes + Zylosh signature cape", ChangelogType.ADDED));
 		changelogs.add(new Changelog("Added 1-Click Profile Export/Import (clipboard), HitBox fill, and 3 Mocha backgrounds", ChangelogType.ADDED));

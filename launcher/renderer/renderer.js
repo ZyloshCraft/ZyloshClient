@@ -65,22 +65,28 @@ let logFlushPending = false;
 let currentAccounts = [];
 let currentActiveKey = null;
 
+let currentTabIndex = 0;
+
 function switchTab(tabName) {
+  let nextIndex = currentTabIndex;
   tabs.forEach((t) => {
     const isActive = t.dataset.tab === tabName;
     t.classList.toggle("active", isActive);
-    if (isActive && railIndicator) {
-      const idx = Number(t.dataset.index || 0);
-      railIndicator.style.transform = `translateY(${idx * 50}px)`;
+    if (isActive) {
+      nextIndex = Number(t.dataset.index || 0);
+      if (railIndicator) {
+        railIndicator.style.transform = `translateY(${nextIndex * 50}px)`;
+      }
     }
   });
+  const dirClass = nextIndex >= currentTabIndex ? "enter-down" : "enter-up";
+  currentTabIndex = nextIndex;
+
   Object.entries(views).forEach(([name, el]) => {
+    el.classList.remove("active", "enter-down", "enter-up");
     if (name === tabName) {
-      el.classList.remove("active");
       void el.offsetWidth;
-      el.classList.add("active");
-    } else {
-      el.classList.remove("active");
+      el.classList.add("active", dirClass);
     }
   });
   if (tabName === "library") {
@@ -518,7 +524,7 @@ window.zylosh.onProgress((data) => {
     releaseBadge.textContent = rel.tag;
     heroVer.textContent = rel.tag;
     changelogTag.textContent = rel.tag;
-    if (rel.tag !== rel.installedTag && rel.jarUrl) {
+    if (!rel.noReleases && rel.tag !== rel.installedTag && rel.jarUrl) {
       btnUpdateAvailable.textContent = `Update available (${rel.tag}) — Download`;
       btnUpdateAvailable.classList.remove("hidden");
     }
