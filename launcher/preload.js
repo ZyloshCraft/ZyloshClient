@@ -25,4 +25,5 @@ contextBridge.exposeInMainWorld("zylosh", {
   onLog: (cb) => ipcRenderer.on("launch-log", (_, msg) => cb(msg)),
   onProgress: (cb) => ipcRenderer.on("launch-progress", (_, data) => cb(data)),
   onStatus: (cb) => ipcRenderer.on("launch-status", (_, status) => cb(status)),
+  onPlaytimeUpdated: (cb) => ipcRenderer.on("playtime-updated", (_, ms) => cb(ms)),
 });

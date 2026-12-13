@@ -24,6 +24,8 @@ public class ChangelogManager {
 	}
 	
 	private void loadChangelog() {
+		changelogs.add(new Changelog("v1.0.3: Resource Packs § color parsing, pack.png icons, search & Enabled/All filter", ChangelogType.ADDED));
+		changelogs.add(new Changelog("v1.0.3: Launcher total playtime tracker, sidebar hover tooltips & expandable rail", ChangelogType.ADDED));
 		changelogs.add(new Changelog("v1.0.2: Automatic launcher .exe self-update & installer launch from GitHub Releases", ChangelogType.ADDED));
 		changelogs.add(new Changelog("v1.0.2: Fixed version badge display when a newer launcher is installed", ChangelogType.FIXED));
 		changelogs.add(new Changelog("v1.0.1: Added live progress bar on the startup splash screen", ChangelogType.ADDED));

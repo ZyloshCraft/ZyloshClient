@@ -1,6 +1,8 @@
 const $ = (id) => document.getElementById(id);
 
 const tabs = document.querySelectorAll(".rail-tab");
+const sidebarRail = $("sidebar-rail");
+const btnToggleRail = $("btn-toggle-rail");
 const railIndicator = $("rail-indicator");
 const views = {
   home: $("view-home"),
@@ -17,6 +19,8 @@ const heroProgressLabel = $("hero-progress-label");
 const progressFill = $("progress-fill");
 
 const packsList = $("packs-list");
+const packsSearch = $("packs-search");
+const packsFilterBtns = document.querySelectorAll("[data-pack-filter]");
 const profilesList = $("profiles-list");
 const btnRefreshLib = $("btn-refresh-lib");
 const btnCheckUpdates = $("btn-check-updates");
@@ -47,6 +51,7 @@ const btnClearLog = $("btn-clear-log");
 
 const releaseBadge = $("release-badge");
 const heroVer = $("hero-ver");
+const heroPlaytimeVal = $("hero-playtime-val");
 const changelogTag = $("changelog-tag");
 
 const accountModal = $("account-modal");
@@ -225,50 +230,170 @@ function renderAccountsState(activeAccount, accounts = []) {
   }
 }
 
-async function refreshLibrary() {
-  const data = await window.zylosh.listLibrary(gameDir.value);
+let loadedPacks = [];
+let packsFilterMode = "all";
+let packsSearchQuery = "";
 
+const MC_COLORS = {
+  "0": "#6C7086",
+  "1": "#5E81AC",
+  "2": "#40A02B",
+  "3": "#179299",
+  "4": "#D20F39",
+  "5": "#8839EF",
+  "6": "#FE640B",
+  "7": "#BAC2DE",
+  "8": "#7F849C",
+  "9": "#89B4FA",
+  "a": "#A6E3A1",
+  "b": "#89DCEB",
+  "c": "#F38BA8",
+  "d": "#F5C2E7",
+  "e": "#F9E2AF",
+  "f": "#CDD6F4",
+};
+
+function stripMinecraftCodes(str) {
+  return String(str || "").replace(/§[0-9a-fklmnor]/gi, "");
+}
+
+function renderFormattedPackName(container, rawName) {
+  const cleanName = String(rawName || "").replace(/\.zip$/i, "");
+  const parts = cleanName.split(/(§[0-9a-fklmnor])/gi);
+  let color = null;
+  let bold = false;
+  let italic = false;
+  let underline = false;
+  let strike = false;
+
+  for (const part of parts) {
+    if (!part) continue;
+    if (part.length === 2 && part[0] === "§") {
+      const code = part[1].toLowerCase();
+      if (MC_COLORS[code]) {
+        color = MC_COLORS[code];
+        bold = false;
+        italic = false;
+        underline = false;
+        strike = false;
+      } else if (code === "l") {
+        bold = true;
+      } else if (code === "o") {
+        italic = true;
+      } else if (code === "n") {
+        underline = true;
+      } else if (code === "m") {
+        strike = true;
+      } else if (code === "r") {
+        color = null;
+        bold = false;
+        italic = false;
+        underline = false;
+        strike = false;
+      }
+      continue;
+    }
+    const span = document.createElement("span");
+    span.textContent = part;
+    if (color) span.style.color = color;
+    if (bold) span.style.fontWeight = "700";
+    if (italic) span.style.fontStyle = "italic";
+    const decos = [];
+    if (underline) decos.push("underline");
+    if (strike) decos.push("line-through");
+    if (decos.length) span.style.textDecoration = decos.join(" ");
+    container.appendChild(span);
+  }
+}
+
+function formatPlaytime(ms) {
+  const totalMin = Math.floor((Number(ms) || 0) / 60000);
+  const hours = Math.floor(totalMin / 60);
+  const mins = totalMin % 60;
+  return hours > 0 ? `${hours}h ${mins}m` : `${mins}m`;
+}
+
+function renderPacks() {
   packsList.innerHTML = "";
-  if (!data.packs || data.packs.length === 0) {
+  const query = packsSearchQuery.trim().toLowerCase();
+  const filtered = loadedPacks.filter((pack) => {
+    if (packsFilterMode === "enabled" && !pack.enabled) return false;
+    if (query) {
+      const plain = stripMinecraftCodes(pack.name).toLowerCase();
+      if (!plain.includes(query) && !pack.name.toLowerCase().includes(query)) return false;
+    }
+    return true;
+  });
+
+  if (filtered.length === 0) {
     const empty = document.createElement("div");
     empty.className = "lib-empty";
-    empty.textContent = "No resource packs found in .minecraft/resourcepacks";
+    empty.textContent =
+      loadedPacks.length === 0
+        ? "No resource packs found in .minecraft/resourcepacks"
+        : "No resource packs match your filter";
     packsList.appendChild(empty);
-  } else {
-    for (const pack of data.packs) {
-      const row = document.createElement("div");
-      row.className = "lib-row";
-      const info = document.createElement("div");
-      info.className = "lib-row-info";
-      const title = document.createElement("div");
-      title.className = "lib-row-title";
-      title.textContent = pack.name;
-      const sub = document.createElement("div");
-      sub.className = "lib-row-sub";
-      sub.textContent = pack.enabled ? "Enabled" : "Disabled";
-      info.appendChild(title);
-      info.appendChild(sub);
-
-      const label = document.createElement("label");
-      label.className = "toggle-row";
-      const input = document.createElement("input");
-      input.type = "checkbox";
-      input.className = "toggle-input";
-      input.checked = pack.enabled;
-      const track = document.createElement("span");
-      track.className = "toggle-track";
-      input.addEventListener("change", async () => {
-        await window.zylosh.toggleResourcePack(gameDir.value, pack.name);
-        sub.textContent = input.checked ? "Enabled" : "Disabled";
-      });
-      label.appendChild(input);
-      label.appendChild(track);
-
-      row.appendChild(info);
-      row.appendChild(label);
-      packsList.appendChild(row);
-    }
+    return;
   }
+
+  for (const pack of filtered) {
+    const row = document.createElement("div");
+    row.className = "lib-row";
+
+    if (pack.icon) {
+      const img = document.createElement("img");
+      img.className = "pack-icon";
+      img.src = pack.icon;
+      img.alt = "";
+      row.appendChild(img);
+    } else {
+      const fallback = document.createElement("div");
+      fallback.className = "pack-icon-fallback";
+      fallback.innerHTML =
+        '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/></svg>';
+      row.appendChild(fallback);
+    }
+
+    const info = document.createElement("div");
+    info.className = "lib-row-info";
+    const title = document.createElement("div");
+    title.className = "lib-row-title";
+    renderFormattedPackName(title, pack.name);
+    const sub = document.createElement("div");
+    sub.className = "lib-row-sub";
+    sub.textContent = pack.enabled ? "Enabled" : "Disabled";
+    info.appendChild(title);
+    info.appendChild(sub);
+
+    const label = document.createElement("label");
+    label.className = "toggle-row";
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.className = "toggle-input";
+    input.checked = pack.enabled;
+    const track = document.createElement("span");
+    track.className = "toggle-track";
+    input.addEventListener("change", async () => {
+      await window.zylosh.toggleResourcePack(gameDir.value, pack.name);
+      pack.enabled = input.checked;
+      sub.textContent = input.checked ? "Enabled" : "Disabled";
+      if (packsFilterMode === "enabled" && !pack.enabled) {
+        renderPacks();
+      }
+    });
+    label.appendChild(input);
+    label.appendChild(track);
+
+    row.appendChild(info);
+    row.appendChild(label);
+    packsList.appendChild(row);
+  }
+}
+
+async function refreshLibrary() {
+  const data = await window.zylosh.listLibrary(gameDir.value);
+  loadedPacks = data.packs || [];
+  renderPacks();
 
   profilesList.innerHTML = "";
   if (!data.profiles || data.profiles.length === 0) {
@@ -424,6 +549,25 @@ $("btn-dir-packs").addEventListener("click", () => window.zylosh.openFolder("res
 
 btnRefreshLib.addEventListener("click", refreshLibrary);
 
+btnToggleRail.addEventListener("click", () => {
+  const expanded = sidebarRail.classList.toggle("expanded");
+  btnToggleRail.title = expanded ? "Collapse sidebar" : "Expand sidebar";
+});
+
+packsSearch.addEventListener("input", () => {
+  packsSearchQuery = packsSearch.value;
+  renderPacks();
+});
+
+packsFilterBtns.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    packsFilterBtns.forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    packsFilterMode = btn.dataset.packFilter || "all";
+    renderPacks();
+  });
+});
+
 async function checkForUpdates(silent = false) {
   settingsUpdateStatus.textContent = "Checking GitHub Releases...";
   const rel = await window.zylosh.checkRelease();
@@ -560,9 +704,14 @@ window.zylosh.onProgress((data) => {
   }
 });
 
+window.zylosh.onPlaytimeUpdated((ms) => {
+  heroPlaytimeVal.textContent = formatPlaytime(ms);
+});
+
 (async function init() {
   const settings = await window.zylosh.getSettings();
-  const activeTag = settings.installedTag || "v1.0.2";
+  heroPlaytimeVal.textContent = formatPlaytime(settings.totalPlaytimeMs || 0);
+  const activeTag = settings.installedTag || "v1.0.3";
   releaseBadge.textContent = activeTag;
   heroVer.textContent = activeTag;
   changelogTag.textContent = activeTag;
@@ -593,6 +742,6 @@ window.zylosh.onProgress((data) => {
   if (toggleAutoUpdates.checked) {
     await checkForUpdates(true);
   } else {
-    settingsUpdateStatus.textContent = `Auto-check disabled (${settings.installedTag || "v1.0.2"})`;
+    settingsUpdateStatus.textContent = `Auto-check disabled (${settings.installedTag || "v1.0.3"})`;
   }
 })();

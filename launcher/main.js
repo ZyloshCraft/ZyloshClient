@@ -2,6 +2,7 @@ const { app, BrowserWindow, ipcMain, shell, safeStorage } = require("electron");
 const path = require("path");
 const fs = require("fs");
 const https = require("https");
+const zlib = require("zlib");
 const { spawn } = require("child_process");
 const { Client, Authenticator } = require("minecraft-launcher-core");
 const { Auth } = require("msmc");
@@ -60,6 +61,7 @@ function loadSettings() {
     autoSwitchConsole: true,
     autoCheckUpdates: true,
     installedTag: `v${app.getVersion()}`,
+    totalPlaytimeMs: 0,
     accounts: [],
     activeAccountKey: null,
   };
@@ -450,6 +452,71 @@ ipcMain.handle("open-folder", async (_, kind, customGameDir) => {
   return target;
 });
 
+const packIconCache = new Map();
+
+function extractZipPackPng(zipPath) {
+  const buf = fs.readFileSync(zipPath);
+  const minEocd = Math.max(0, buf.length - 65557);
+  let eocdOffset = -1;
+  for (let i = buf.length - 22; i >= minEocd; i--) {
+    if (buf.readUInt32LE(i) === 0x06054b50) {
+      eocdOffset = i;
+      break;
+    }
+  }
+  if (eocdOffset < 0) return null;
+
+  const totalEntries = buf.readUInt16LE(eocdOffset + 10);
+  let cdOffset = buf.readUInt32LE(eocdOffset + 16);
+
+  for (let i = 0; i < totalEntries && cdOffset + 46 <= buf.length; i++) {
+    if (buf.readUInt32LE(cdOffset) !== 0x02014b50) break;
+    const compression = buf.readUInt16LE(cdOffset + 10);
+    const compressedSize = buf.readUInt32LE(cdOffset + 20);
+    const nameLen = buf.readUInt16LE(cdOffset + 28);
+    const extraLen = buf.readUInt16LE(cdOffset + 30);
+    const commentLen = buf.readUInt16LE(cdOffset + 32);
+    const localHeaderOffset = buf.readUInt32LE(cdOffset + 42);
+    const entryName = buf
+      .toString("utf8", cdOffset + 46, cdOffset + 46 + nameLen)
+      .replace(/^\.?\//, "")
+      .toLowerCase();
+
+    if (entryName === "pack.png" && localHeaderOffset + 30 <= buf.length) {
+      if (buf.readUInt32LE(localHeaderOffset) !== 0x04034b50) return null;
+      const lNameLen = buf.readUInt16LE(localHeaderOffset + 26);
+      const lExtraLen = buf.readUInt16LE(localHeaderOffset + 28);
+      const dataStart = localHeaderOffset + 30 + lNameLen + lExtraLen;
+      const slice = buf.subarray(dataStart, dataStart + compressedSize);
+      const out = compression === 0 ? slice : compression === 8 ? zlib.inflateRawSync(slice) : null;
+      return out ? `data:image/png;base64,${out.toString("base64")}` : null;
+    }
+    cdOffset += 46 + nameLen + extraLen + commentLen;
+  }
+  return null;
+}
+
+function getPackIconDataUrl(fullPath, isDirectory) {
+  try {
+    const stat = fs.statSync(fullPath);
+    const cacheKey = `${fullPath}:${stat.mtimeMs}`;
+    if (packIconCache.has(cacheKey)) return packIconCache.get(cacheKey);
+    let icon = null;
+    if (isDirectory) {
+      const pngPath = path.join(fullPath, "pack.png");
+      if (fs.existsSync(pngPath)) {
+        icon = `data:image/png;base64,${fs.readFileSync(pngPath).toString("base64")}`;
+      }
+    } else if (fullPath.toLowerCase().endsWith(".zip")) {
+      icon = extractZipPackPng(fullPath);
+    }
+    packIconCache.set(cacheKey, icon);
+    return icon;
+  } catch (_) {
+    return null;
+  }
+}
+
 ipcMain.handle("list-library", (_, customGameDir) => {
   const settings = loadSettings();
   const baseDir = (customGameDir || settings.gameDir || path.join(app.getPath("appData"), ".minecraft")).trim();
@@ -466,6 +533,7 @@ ipcMain.handle("list-library", (_, customGameDir) => {
       .map((e) => ({
         name: e.name,
         enabled: activePacks.includes(e.name),
+        icon: getPackIconDataUrl(path.join(rpDir, e.name), e.isDirectory()),
       }))
       .sort((a, b) => Number(b.enabled) - Number(a.enabled) || a.name.localeCompare(b.name));
   }
@@ -788,6 +856,7 @@ ipcMain.handle("launch-game", async (_, opts) => {
       launchOpts.javaPath = settings.javaPath.trim();
     }
 
+    let sessionStartMs = null;
     launcher.on("debug", (e) => sendLog(`[DEBUG] ${e}`));
     launcher.on("data", (e) => sendLog(e.toString()));
     launcher.on("progress", (e) => {
@@ -798,6 +867,14 @@ ipcMain.handle("launch-game", async (_, opts) => {
     });
     launcher.on("close", (code) => {
       sendLog(`[Launcher] Game exited with code ${code}`);
+      if (sessionStartMs) {
+        const elapsed = Math.max(0, Date.now() - sessionStartMs);
+        const latest = loadSettings();
+        latest.totalPlaytimeMs = (latest.totalPlaytimeMs || 0) + elapsed;
+        saveSettings(latest);
+        mainWindow?.webContents.send("playtime-updated", latest.totalPlaytimeMs);
+        sessionStartMs = null;
+      }
       if (settings.closeOnLaunch && mainWindow && !mainWindow.isDestroyed()) {
         mainWindow.show();
       }
@@ -805,6 +882,7 @@ ipcMain.handle("launch-game", async (_, opts) => {
     });
 
     await launcher.launch(launchOpts);
+    sessionStartMs = Date.now();
     if (settings.closeOnLaunch && mainWindow && !mainWindow.isDestroyed()) {
       mainWindow.hide();
     }
