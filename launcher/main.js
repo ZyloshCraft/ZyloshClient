@@ -3,7 +3,7 @@ const path = require("path");
 const fs = require("fs");
 const https = require("https");
 const zlib = require("zlib");
-const { spawn } = require("child_process");
+const { spawn, execFileSync } = require("child_process");
 const { Client, Authenticator } = require("minecraft-launcher-core");
 const { Auth } = require("msmc");
 
@@ -662,7 +662,21 @@ ipcMain.handle("read-screenshot-full", (_, filePath) => {
 ipcMain.handle("copy-screenshot", (_, filePath) => {
   try {
     if (!filePath || !fs.existsSync(filePath)) return { ok: false, error: "File not found" };
-    clipboard.writeImage(nativeImage.createFromPath(filePath));
+    const elec = require("electron");
+    if (elec.clipboard && typeof elec.clipboard.writeImage === "function") {
+      const img = elec.nativeImage.createFromPath(filePath);
+      if (!img.isEmpty()) {
+        elec.clipboard.writeImage(img);
+        return { ok: true };
+      }
+    }
+    const safePath = filePath.replace(/'/g, "''");
+    execFileSync("powershell.exe", [
+      "-NoProfile",
+      "-STA",
+      "-Command",
+      `Add-Type -AssemblyName System.Windows.Forms; Add-Type -AssemblyName System.Drawing; [System.Windows.Forms.Clipboard]::SetImage([System.Drawing.Image]::FromFile('${safePath}'))`,
+    ]);
     return { ok: true };
   } catch (err) {
     return { ok: false, error: err.message };
@@ -950,17 +964,22 @@ ipcMain.handle("update-client", async (_, customGameDir) => {
       const targetJar = path.join(clientLibDir, "ZyloshClient-1.0.0.jar");
       await downloadFile(jarAsset.browser_download_url, targetJar, `Updating ${release.tag_name} client...`);
     }
-    settings.installedTag = release.tag_name;
-    saveSettings(settings);
-
     let installerLaunched = false;
     if (exeAsset && compareTags(release.tag_name, `v${app.getVersion()}`) > 0) {
       const installerPath = path.join(app.getPath("temp"), exeAsset.name);
       await downloadFile(exeAsset.browser_download_url, installerPath, `Downloading ${exeAsset.name}...`);
-      const child = spawn(installerPath, [], { detached: true, stdio: "ignore" });
-      child.unref();
+      const openErr = await shell.openPath(installerPath);
+      if (openErr) {
+        const child = spawn("cmd.exe", ["/c", "start", "", installerPath], { detached: true, stdio: "ignore" });
+        child.unref();
+      }
       installerLaunched = true;
-      setTimeout(() => app.quit(), 800);
+      settings.installedTag = release.tag_name;
+      saveSettings(settings);
+      setTimeout(() => app.quit(), 1000);
+    } else {
+      settings.installedTag = release.tag_name;
+      saveSettings(settings);
     }
 
     return { ok: true, tag: release.tag_name, installerLaunched };

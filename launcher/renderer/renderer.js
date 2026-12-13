@@ -681,7 +681,18 @@ shotLightbox.addEventListener("click", (e) => {
 btnShotCopy.addEventListener("click", async () => {
   if (!activeLightboxShot) return;
   const res = await window.zylosh.copyScreenshot(activeLightboxShot.path);
-  showToast(res.ok ? "Screenshot copied to clipboard" : (res.error || "Copy failed"));
+  if (res.ok) {
+    showToast("Screenshot copied to clipboard");
+    return;
+  }
+  try {
+    const resp = await fetch(shotLightboxImg.src);
+    const blob = await resp.blob();
+    await navigator.clipboard.write([new ClipboardItem({ [blob.type || "image/png"]: blob })]);
+    showToast("Screenshot copied to clipboard");
+  } catch (err) {
+    showToast(res.error || err.message || "Copy failed");
+  }
 });
 btnShotDelete.addEventListener("click", async () => {
   if (!activeLightboxShot) return;
@@ -993,7 +1004,7 @@ window.zylosh.onPlaytimeUpdated((ms) => {
   const settings = await window.zylosh.getSettings();
   applyAccentColor(settings.accentColor || "#B4BEFE");
   heroPlaytimeVal.textContent = formatPlaytime(settings.totalPlaytimeMs || 0);
-  const activeTag = settings.installedTag || "v1.0.6";
+  const activeTag = settings.installedTag || "v1.0.7";
   releaseBadge.textContent = activeTag;
   heroVer.textContent = activeTag;
   changelogTag.textContent = activeTag;
@@ -1024,6 +1035,6 @@ window.zylosh.onPlaytimeUpdated((ms) => {
   if (toggleAutoUpdates.checked) {
     await checkForUpdates(true);
   } else {
-    settingsUpdateStatus.textContent = `Auto-check disabled (${settings.installedTag || "v1.0.6"})`;
+    settingsUpdateStatus.textContent = `Auto-check disabled (${settings.installedTag || "v1.0.7"})`;
   }
 })();

@@ -42,3 +42,4 @@ bin/
 ### Launcher ###
 launcher/node_modules/
 launcher/dist/
+launcher/dist-*/
