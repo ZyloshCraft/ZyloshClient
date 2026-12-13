@@ -2,6 +2,7 @@ const { app, BrowserWindow, ipcMain, shell, safeStorage } = require("electron");
 const path = require("path");
 const fs = require("fs");
 const https = require("https");
+const { spawn } = require("child_process");
 const { Client, Authenticator } = require("minecraft-launcher-core");
 const { Auth } = require("msmc");
 
@@ -571,7 +572,12 @@ ipcMain.handle("check-release", async () => {
       };
     }
     const jarAsset = (release.assets || []).find((a) => a.name.endsWith(".jar"));
-    const hasUpdate = compareTags(release.tag_name, installedTag) > 0;
+    const exeAsset = (release.assets || []).find(
+      (a) => a.name.endsWith(".exe") && !a.name.includes("__uninstaller")
+    );
+    const hasUpdate =
+      compareTags(release.tag_name, installedTag) > 0 ||
+      compareTags(release.tag_name, `v${app.getVersion()}`) > 0;
     return {
       ok: true,
       noReleases: false,
@@ -581,6 +587,8 @@ ipcMain.handle("check-release", async () => {
       url: release.html_url,
       jarUrl: jarAsset ? jarAsset.browser_download_url : null,
       jarName: jarAsset ? jarAsset.name : null,
+      exeUrl: exeAsset ? exeAsset.browser_download_url : null,
+      exeName: exeAsset ? exeAsset.name : null,
     };
   } catch (err) {
     return { ok: false, error: err.message };
@@ -596,15 +604,31 @@ ipcMain.handle("update-client", async (_, customGameDir) => {
       return { ok: false, error: "No GitHub Release published yet" };
     }
     const jarAsset = (release.assets || []).find((a) => a.name.endsWith(".jar"));
-    if (!jarAsset) {
-      return { ok: false, error: "No .jar asset in latest GitHub Release" };
+    const exeAsset = (release.assets || []).find(
+      (a) => a.name.endsWith(".exe") && !a.name.includes("__uninstaller")
+    );
+    if (!jarAsset && !exeAsset) {
+      return { ok: false, error: "No update assets found in latest GitHub Release" };
     }
-    const clientLibDir = path.join(baseDir, "libraries", "fr", "zylosh", "client", "ZyloshClient", "1.0.0");
-    const targetJar = path.join(clientLibDir, "ZyloshClient-1.0.0.jar");
-    await downloadFile(jarAsset.browser_download_url, targetJar, `Updating ${release.tag_name}...`);
+    if (jarAsset) {
+      const clientLibDir = path.join(baseDir, "libraries", "fr", "zylosh", "client", "ZyloshClient", "1.0.0");
+      const targetJar = path.join(clientLibDir, "ZyloshClient-1.0.0.jar");
+      await downloadFile(jarAsset.browser_download_url, targetJar, `Updating ${release.tag_name} client...`);
+    }
     settings.installedTag = release.tag_name;
     saveSettings(settings);
-    return { ok: true, tag: release.tag_name };
+
+    let installerLaunched = false;
+    if (exeAsset && compareTags(release.tag_name, `v${app.getVersion()}`) > 0) {
+      const installerPath = path.join(app.getPath("temp"), exeAsset.name);
+      await downloadFile(exeAsset.browser_download_url, installerPath, `Downloading ${exeAsset.name}...`);
+      const child = spawn(installerPath, [], { detached: true, stdio: "ignore" });
+      child.unref();
+      installerLaunched = true;
+      setTimeout(() => app.quit(), 800);
+    }
+
+    return { ok: true, tag: release.tag_name, installerLaunched };
   } catch (err) {
     return { ok: false, error: err.message };
   }

@@ -432,7 +432,7 @@ async function checkForUpdates(silent = false) {
     if (!silent) showToast("Update check failed");
     return rel;
   }
-  if (!rel.noReleases && rel.hasUpdate && rel.jarUrl) {
+  if (!rel.noReleases && rel.hasUpdate && (rel.jarUrl || rel.exeUrl)) {
     btnUpdateAvailable.textContent = `Update available (${rel.tag}) — Download`;
     btnUpdateAvailable.classList.remove("hidden");
     settingsUpdateStatus.textContent = `Update available: ${rel.tag} (installed: ${rel.installedTag})`;
@@ -451,12 +451,17 @@ async function runClientUpdate() {
   settingsUpdateStatus.textContent = "Downloading update...";
   const res = await window.zylosh.updateClient(gameDir.value);
   if (res.ok) {
-    showToast(`Updated to ${res.tag}`);
-    btnUpdateAvailable.classList.add("hidden");
-    releaseBadge.textContent = res.tag;
-    heroVer.textContent = res.tag;
-    changelogTag.textContent = res.tag;
-    settingsUpdateStatus.textContent = `Up to date (${res.tag})`;
+    if (res.installerLaunched) {
+      showToast(`Launching ${res.tag} installer...`);
+      settingsUpdateStatus.textContent = `Launching ${res.tag} installer...`;
+    } else {
+      showToast(`Updated to ${res.tag}`);
+      btnUpdateAvailable.classList.add("hidden");
+      releaseBadge.textContent = res.tag;
+      heroVer.textContent = res.tag;
+      changelogTag.textContent = res.tag;
+      settingsUpdateStatus.textContent = `Up to date (${res.tag})`;
+    }
   } else {
     showToast(res.error || "Update failed");
     settingsUpdateStatus.textContent = res.error || "Update failed";
@@ -472,7 +477,7 @@ btnUpdateAvailable.addEventListener("click", runClientUpdate);
 btnSettingsCheckUpdates.addEventListener("click", async () => {
   btnSettingsCheckUpdates.disabled = true;
   const rel = await checkForUpdates(false);
-  if (rel && rel.ok && !rel.noReleases && rel.hasUpdate && rel.jarUrl) {
+  if (rel && rel.ok && !rel.noReleases && rel.hasUpdate && (rel.jarUrl || rel.exeUrl)) {
     await runClientUpdate();
   }
   btnSettingsCheckUpdates.disabled = false;
@@ -557,7 +562,7 @@ window.zylosh.onProgress((data) => {
 
 (async function init() {
   const settings = await window.zylosh.getSettings();
-  const activeTag = settings.installedTag || "v1.0.1";
+  const activeTag = settings.installedTag || "v1.0.2";
   releaseBadge.textContent = activeTag;
   heroVer.textContent = activeTag;
   changelogTag.textContent = activeTag;
@@ -588,6 +593,6 @@ window.zylosh.onProgress((data) => {
   if (toggleAutoUpdates.checked) {
     await checkForUpdates(true);
   } else {
-    settingsUpdateStatus.textContent = `Auto-check disabled (${settings.installedTag || "v1.0.1"})`;
+    settingsUpdateStatus.textContent = `Auto-check disabled (${settings.installedTag || "v1.0.2"})`;
   }
 })();
