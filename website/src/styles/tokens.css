@@ -1,0 +1,76 @@
+:root {
+  --bg: #11111b;
+  --text: #cdd6f4;
+  --text-muted: #a6adc8;
+  --font-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --ease-apple: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  color-scheme: dark;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes z-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes z-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.z-enter {
+  opacity: 0;
+  animation: z-fade-up 580ms var(--ease-apple) forwards;
+}
+
+.z-delay-1 {
+  animation-delay: 60ms;
+}
+
+.z-delay-2 {
+  animation-delay: 140ms;
+}
+
+.z-delay-3 {
+  animation-delay: 220ms;
+}
+
+.z-delay-4 {
+  animation-delay: 300ms;
+}
+
+.z-card-hover {
+  transition: transform 240ms var(--ease-apple);
+}
+
+.z-card-hover:hover {
+  transform: translateY(-2px);
+}

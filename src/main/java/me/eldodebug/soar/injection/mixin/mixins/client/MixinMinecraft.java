@@ -266,7 +266,7 @@ public abstract class MixinMinecraft implements IMixinMinecraft {
     
 	@Redirect(method = "createDisplay", at = @At(value = "INVOKE", target = "Lorg/lwjgl/opengl/Display;setTitle(Ljava/lang/String;)V"))
 	public void overrideTitle(String title) {
-		Display.setTitle("ZyloshClient 1.8.9");
+		Display.setTitle("Minecraft 1.8.9 - ZyloshClient");
 	}
 	
     @Inject(method = "updateFramebufferSize", at = @At("HEAD"), cancellable = true)

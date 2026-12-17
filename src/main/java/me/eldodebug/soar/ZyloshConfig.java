@@ -6,7 +6,7 @@ package me.eldodebug.soar;
 public final class ZyloshConfig {
 
 	public static final String CLIENT_NAME = "ZyloshClient";
-	public static final String CLIENT_VERSION = "1.0.7";
+	public static final String CLIENT_VERSION = "1.0.8";
 	public static final String GITHUB_REPO = "ZyloshCraft/ZyloshClient";
 	public static final boolean CHECK_FOR_UPDATES = true;
 

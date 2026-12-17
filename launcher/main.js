@@ -227,12 +227,16 @@ function downloadFile(url, dest, label = "Downloading...") {
 
 function findJava8Executables() {
   const roots = [
+    process.env.JAVA_HOME ? path.dirname(process.env.JAVA_HOME) : null,
     "C:\\Program Files\\Eclipse Adoptium",
     "C:\\Program Files\\Java",
     "C:\\Program Files\\Zulu",
     "C:\\Program Files\\Microsoft",
+    "C:\\Program Files\\AdoptOpenJDK",
+    "C:\\Program Files\\Amazon Corretto",
+    "C:\\Program Files\\BellSoft",
     "C:\\Program Files (x86)\\Java",
-  ];
+  ].filter(Boolean);
   for (const root of roots) {
     if (!fs.existsSync(root)) continue;
     try {
@@ -249,6 +253,29 @@ function findJava8Executables() {
     } catch (_) {}
   }
   return null;
+}
+
+function resolveJavaPair(customPath) {
+  const raw = (customPath && customPath.trim()) || findJava8Executables();
+  if (!raw) {
+    return { javaExe: "java", javawExe: "javaw" };
+  }
+  const lower = raw.toLowerCase();
+  if (lower.endsWith("javaw.exe")) {
+    const siblingJava = raw.slice(0, -9) + "java.exe";
+    return {
+      javaExe: fs.existsSync(siblingJava) ? siblingJava : raw,
+      javawExe: raw,
+    };
+  }
+  if (lower.endsWith("java.exe")) {
+    const siblingJavaw = raw.slice(0, -8) + "javaw.exe";
+    return {
+      javaExe: raw,
+      javawExe: fs.existsSync(siblingJavaw) ? siblingJavaw : raw,
+    };
+  }
+  return { javaExe: raw, javawExe: raw };
 }
 
 function getOptionsResourcePacks(optionsPath) {
@@ -1138,12 +1165,16 @@ ipcMain.handle("launch-game", async (_, opts) => {
       },
     };
 
-    if (settings.javaPath && settings.javaPath.trim()) {
-      launchOpts.javaPath = settings.javaPath.trim();
-    }
+    const { javaExe, javawExe } = resolveJavaPair(settings.javaPath);
+    launchOpts.javaPath = javaExe;
 
     let sessionStartMs = null;
-    launcher.on("debug", (e) => sendLog(`[DEBUG] ${e}`));
+    launcher.on("debug", (e) => {
+      if (typeof e === "string" && e.includes("Using Java version") && javawExe && launcher.options) {
+        launcher.options.javaPath = javawExe;
+      }
+      sendLog(`[DEBUG] ${e}`);
+    });
     launcher.on("data", (e) => sendLog(e.toString()));
     launcher.on("progress", (e) => {
       if (e && e.total > 0) {

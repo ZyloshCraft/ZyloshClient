@@ -24,6 +24,7 @@ public class ChangelogManager {
 	}
 	
 	private void loadChangelog() {
+		changelogs.add(new Changelog("v1.0.8: Launch with javaw.exe & Minecraft 1.8.9 window title for Medal.tv / OBS detection", ChangelogType.FIXED));
 		changelogs.add(new Changelog("v1.0.7: Fixed screenshot clipboard copy & Windows .exe installer launch on update", ChangelogType.FIXED));
 		changelogs.add(new Changelog("v1.0.6: Redesigned launcher Settings page with clean Runtime, Display & Maintenance sections", ChangelogType.ADDED));
 		changelogs.add(new Changelog("v1.0.5: Launcher Drag & Drop Packs, Screenshots gallery, Crash Diagnosis, Accent Theme & .zip Backup", ChangelogType.ADDED));
